@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}ประวัติคำสั่งซื้อ — Moove{% endblock %}
+
+{% block content %}
+<div class="container py-4 fade-in-up">
+    <!-- Breadcrumbs -->
+    <div class="moove-breadcrumb">
+        <a href="/">หน้าหลัก</a>
+        <span class="separator">/</span>
+        <span class="current">ประวัติคำสั่งซื้อ</span>
+    </div>
+
+    <div class="page-header">
+        <h1><i class="bi bi-receipt me-2" style="color:var(--primary)"></i>คำสั่งซื้อของฉัน</h1>
+        <p class="subtitle">ดูประวัติและสถานะคำสั่งซื้อทั้งหมด</p>
+    </div>
+
+    {% if phone %}
+    <div class="mb-3 text-muted fade-in-up" style="font-size: .9rem;">
+        แสดงคำสั่งซื้อของเบอร์: <strong class="text-primary">{{ phone }}</strong>
+        <a href="/orders?clear=1" class="ms-2 text-decoration-none">เปลี่ยนเบอร์</a>
+    </div>
+    {% endif %}
+
+    {% if need_phone %}
+    <div class="moove-card fade-in-up" style="max-width: 500px; margin: 0 auto;">
+        <div class="card-body p-4 text-center">
+            <h5 class="fw-600 mb-3"><i class="bi bi-telephone me-2" style="color:var(--primary)"></i>ติดตามสถานะคำสั่งซื้อ</h5>
+            <p class="text-muted mb-4" style="font-size: .9rem;">กรอกเบอร์โทรศัพท์ที่ใช้ในการสั่งซื้อเพื่อดูประวัติและสถานะออเดอร์ของคุณ</p>
+            <form method="POST" action="/orders">
+                <input type="text" class="form-control mb-3 text-center" name="phone" placeholder="เช่น 0812345678" required>
+                <button type="submit" class="btn btn-moove w-100">ดูคำสั่งซื้อของฉัน</button>
+            </form>
+        </div>
+    </div>
+    {% elif orders %}
+    <div class="row g-3">
+        {% for o in orders %}
+        <div class="col-12 fade-in-up">
+            <a href="/order/{{ o.id }}" class="text-decoration-none">
+                <div class="moove-card" style="cursor:pointer">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div>
+                                <div class="fw-600" style="color:var(--text)">#{{ o.id }}</div>
+                                <div class="text-muted" style="font-size:.8rem">
+                                    {{ o.created_at.strftime('%d/%m/%Y %H:%M') if o.created_at else '-' }}
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-700" style="color:var(--primary)">฿{{ "%.0f"|format(o.total_price) }}</div>
+                                <span class="status-badge status-{{ o.status }}">
+                                    {% if o.status == 'pending' %}⏳ รอชำระเงิน
+                                    {% elif o.status == 'paid' %}💳 ชำระเงินแล้ว
+                                    {% elif o.status == 'confirmed' %}✅ ยืนยันแล้ว
+                                    {% elif o.status == 'shipped' %}🚚 กำลังจัดส่ง
+                                    {% elif o.status == 'completed' %}✓ สำเร็จ
+                                    {% elif o.status == 'cancelled' %}✕ ยกเลิก
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="moove-card">
+        <div class="empty-state">
+            <div class="empty-icon">📦</div>
+            <h5>ยังไม่มีคำสั่งซื้อ</h5>
+            <p>เริ่มสั่งซื้อโปรตีน Moove กันเลย!</p>
+            <a href="/" class="btn btn-moove mt-2"><i class="bi bi-shop"></i> ไปหน้าร้านค้า</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

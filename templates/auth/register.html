@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}สมัครสมาชิก — Moove{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-split-layout">
+    <!-- Hero Side (Hidden on Mobile) -->
+    <div class="auth-hero-side fade-in">
+        <div class="hero-content text-center">
+            <span class="logo-icon mb-4 d-inline-block" style="font-size: 4rem; color: white; background: rgba(255,255,255,0.2); width: 100px; height: 100px; line-height: 100px; border-radius: 50%;"><i class="bi bi-people-fill"></i></span>
+            <h1>ร่วมเป็นส่วนหนึ่งของ<br><span style="white-space: nowrap;">ครอบครัว Moove</span></h1>
+            <p class="mt-4" style="max-width: 400px; margin: 0 auto;">สะสมแต้ม, ติดตามสถานะพัสดุ, และรับสิทธิพิเศษมากมายก่อนใครเพียงแค่สมัครสมาชิกฟรี</p>
+        </div>
+    </div>
+
+    <!-- Form Side -->
+    <div class="auth-form-side fade-in-up position-relative" style="max-width: 650px;">
+        <a href="/" class="btn btn-sm text-muted position-absolute top-0 start-0 m-3 text-decoration-none" style="z-index: 10;">
+            <i class="bi bi-arrow-left"></i> <span class="d-none d-sm-inline">หน้าแรก</span>
+        </a>
+        <div class="auth-logo mt-2 text-center mb-4">
+            <h2 class="fw-bold mb-1" style="color: var(--primary);">Moove</h2>
+            <p class="text-muted">สร้างบัญชีเพื่อเริ่มประสบการณ์ใหม่</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} mb-4">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" id="registerForm">
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-500" for="username">ชื่อผู้ใช้ <span class="text-danger">*</span></label>
+                    <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0 bg-transparent" id="username" name="username" placeholder="ขั้นต่ำ 3 ตัวอักษร" required minlength="3">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-500" for="full_name">ชื่อ-นามสกุล</label>
+                    <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-person-vcard"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0 bg-transparent" id="full_name" name="full_name" placeholder="ระบุชื่อจริง">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-md-6">
+                    <label class="form-label fw-500" for="email">อีเมล <span class="text-danger">*</span></label>
+                    <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-envelope"></i></span>
+                        <input type="email" class="form-control border-start-0 ps-0 bg-transparent" id="email" name="email" placeholder="example@mail.com" required>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label fw-500" for="phone">เบอร์โทรศัพท์ <span class="text-danger">*</span></label>
+                    <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-phone"></i></span>
+                        <input type="tel" class="form-control border-start-0 ps-0 bg-transparent border-end-0" id="phone" name="phone" placeholder="08XXXXXXXX" required>
+                        <button type="button" class="btn btn-outline-primary" id="btnReqOtp" style="border-left: 1px solid var(--border);">ขอ OTP</button>
+                    </div>
+                    <div id="otpSection" class="mt-2" style="display: none;">
+                        <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                            <input type="text" class="form-control text-center tracking-widest bg-transparent" id="otpCode" placeholder="รหัส 6 หลัก" maxlength="6">
+                            <button type="button" class="btn btn-primary" id="btnVerifyOtp">ยืนยัน</button>
+                        </div>
+                        <small id="otpMessage" class="text-success mt-1 d-block" style="font-size: 0.75rem; display: none;"></small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-500" for="password">รหัสผ่าน <span class="text-danger">*</span></label>
+                    <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control border-start-0 ps-0 bg-transparent" id="password" name="password" placeholder="อย่างน้อย 6 ตัวอักษร" required minlength="6">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-500" for="confirm">ยืนยันรหัสผ่าน <span class="text-danger">*</span></label>
+                    <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-check-circle"></i></span>
+                        <input type="password" class="form-control border-start-0 ps-0 bg-transparent" id="confirm" name="confirm" placeholder="กรอกอีกครั้ง" required>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-moove w-100 py-3 shadow" style="border-radius: 12px; font-weight: 600;">
+                <i class="bi bi-person-plus me-2"></i> สมัครสมาชิกฟรี
+            </button>
+        </form>
+
+        <p class="text-center mt-4 mb-0 text-muted" style="font-size:.95rem">
+            มีบัญชีอยู่แล้ว? <a href="/auth/login" class="fw-bold text-primary text-decoration-none">เข้าสู่ระบบ</a>
+        </p>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btnReqOtp = document.getElementById('btnReqOtp');
+    const btnVerifyOtp = document.getElementById('btnVerifyOtp');
+    const phoneInput = document.getElementById('phone');
+    const otpSection = document.getElementById('otpSection');
+    const otpCode = document.getElementById('otpCode');
+    const otpMessage = document.getElementById('otpMessage');
+    const registerForm = document.getElementById('registerForm');
+    let isPhoneVerified = false;
+
+    btnReqOtp.addEventListener('click', async () => {
+        const phone = phoneInput.value.trim();
+        if(!phone || phone.length < 9) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'ข้อมูลไม่ครบถ้วน',
+                text: 'กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง',
+                confirmButtonColor: 'var(--primary)'
+            });
+            return;
+        }
+        
+        btnReqOtp.disabled = true;
+        btnReqOtp.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังส่ง...';
+        
+        try {
+            const res = await fetch('/api/otp/request', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({phone})
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                otpSection.style.display = 'block';
+                otpMessage.style.display = 'block';
+                otpMessage.className = 'text-success mt-1 d-block';
+                otpMessage.innerText = data.message;
+                phoneInput.readOnly = true;
+                btnReqOtp.innerText = 'ส่งอีกครั้ง';
+                btnReqOtp.disabled = false;
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด',
+                    text: data.message,
+                    confirmButtonColor: 'var(--primary)'
+                });
+                btnReqOtp.disabled = false;
+                btnReqOtp.innerText = 'ขอ OTP';
+            }
+        } catch(e) {
+            Swal.fire({
+                icon: 'error',
+                title: 'ข้อผิดพลาด',
+                text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+                confirmButtonColor: 'var(--primary)'
+            });
+            btnReqOtp.disabled = false;
+            btnReqOtp.innerText = 'ขอ OTP';
+        }
+    });
+
+    btnVerifyOtp.addEventListener('click', async () => {
+        const phone = phoneInput.value.trim();
+        const otp = otpCode.value.trim();
+        
+        if(!otp || otp.length !== 6) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'ข้อมูลไม่ครบถ้วน',
+                text: 'กรุณากรอกรหัส OTP 6 หลัก',
+                confirmButtonColor: 'var(--primary)'
+            });
+            return;
+        }
+        
+        btnVerifyOtp.disabled = true;
+        btnVerifyOtp.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        
+        try {
+            const res = await fetch('/api/otp/verify', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({phone, otp})
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                otpMessage.className = 'text-success mt-1 d-block fw-bold';
+                otpMessage.innerHTML = '<i class="bi bi-check-circle-fill"></i> ยืนยันเบอร์โทรศัพท์สำเร็จ';
+                otpCode.readOnly = true;
+                btnVerifyOtp.style.display = 'none';
+                btnReqOtp.style.display = 'none';
+                isPhoneVerified = true;
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'การยืนยันไม่สำเร็จ',
+                    text: data.message,
+                    confirmButtonColor: 'var(--primary)'
+                });
+                btnVerifyOtp.disabled = false;
+                btnVerifyOtp.innerText = 'ยืนยัน';
+            }
+        } catch(e) {
+            Swal.fire({
+                icon: 'error',
+                title: 'ข้อผิดพลาด',
+                text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+                confirmButtonColor: 'var(--primary)'
+            });
+            btnVerifyOtp.disabled = false;
+            btnVerifyOtp.innerText = 'ยืนยัน';
+        }
+    });
+
+    registerForm.addEventListener('submit', (e) => {
+        if(!isPhoneVerified) {
+            e.preventDefault();
+            Swal.fire({
+                icon: 'warning',
+                title: 'กรุณายืนยันเบอร์โทรศัพท์',
+                text: 'คุณต้องยืนยันเบอร์โทรศัพท์ด้วย OTP ก่อนสมัครสมาชิก',
+                confirmButtonColor: 'var(--primary)'
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

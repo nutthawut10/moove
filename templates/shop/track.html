@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}ติดตามพัสดุ — Moove{% endblock %}
+
+{% block content %}
+<div class="container py-4 fade-in-up" style="max-width:800px">
+    <!-- Breadcrumbs -->
+    <div class="moove-breadcrumb">
+        <a href="/">หน้าหลัก</a>
+        <span class="separator">/</span>
+        <span class="current">ติดตามพัสดุ</span>
+    </div>
+
+    <div class="page-header text-center">
+        <h1><i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>ติดตามพัสดุและประวัติ</h1>
+        <p class="subtitle">เช็คสถานะคำสั่งซื้อของคุณได้ง่ายๆ เพียงกรอกเบอร์โทรศัพท์</p>
+    </div>
+
+    <div class="moove-card mb-4 shadow-sm">
+        <div class="card-body">
+            <form method="POST" action="/track" class="d-flex gap-2">
+                <input type="tel" name="phone" class="form-control form-control-lg" placeholder="เบอร์โทรศัพท์ (เช่น 0812345678)" value="{{ phone }}" required pattern="[0-9]{9,10}">
+                <button type="submit" class="btn btn-moove btn-lg px-4"><i class="bi bi-search"></i> ค้นหา</button>
+            </form>
+        </div>
+    </div>
+
+    {% if request.method == 'POST' and orders %}
+        <h5 class="fw-600 mb-3">ประวัติการสั่งซื้อ ({{ orders|length }} รายการ)</h5>
+        <div class="row g-3">
+            {% for o in orders %}
+            <div class="col-12">
+                <a href="/order/{{ o.id }}" class="text-decoration-none">
+                    <div class="moove-card hover-lift" style="border-left: 4px solid var(--{{ 'success' if o.status in ['completed', 'shipped'] else ('warning' if o.status == 'pending' else 'primary') }})">
+                        <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                            <div>
+                                <div class="text-muted mb-1" style="font-size: .85rem">
+                                    <i class="bi bi-calendar3 me-1"></i>{{ o.created_at.strftime('%d/%m/%Y %H:%M') }}
+                                </div>
+                                <h6 class="fw-600 mb-1" style="color: var(--text)">คำสั่งซื้อ #{{ o.id }} ({{ o.total_items }} ชิ้น)</h6>
+                                <div class="fw-700" style="color: var(--primary)">฿{{ "%.0f"|format(o.total_price) }}</div>
+                            </div>
+                            <div class="text-md-end">
+                                <span class="status-badge status-{{ o.status }} mb-2 d-inline-block">
+                                    {% if o.status == 'pending' %}⏳ รอชำระเงิน
+                                    {% elif o.status == 'paid' %}💳 รอยืนยันสลิป
+                                    {% elif o.status == 'confirmed' %}✅ กำลังเตรียมจัดส่ง
+                                    {% elif o.status == 'shipped' %}🚚 กำลังจัดส่ง
+                                    {% elif o.status == 'completed' %}✓ สำเร็จ
+                                    {% elif o.status == 'cancelled' %}✕ ยกเลิก
+                                    {% endif %}
+                                </span>
+                                <div class="text-muted" style="font-size: .85rem">ดูรายละเอียด <i class="bi bi-chevron-right"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

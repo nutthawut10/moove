@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}จัดการคูปองส่วนลด — Admin Moove{% endblock %}
+
+{% block content %}
+<div class="container fade-in-up mt-5 pt-3" style="max-width: 1000px;">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <h2 class="fw-bold mb-0 text-primary"><i class="bi bi-ticket-perforated me-2"></i>จัดการคูปองส่วนลด</h2>
+        <button class="btn btn-primary rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#createCouponModal">
+            <i class="bi bi-plus-lg me-1"></i> สร้างคูปองใหม่
+        </button>
+    </div>
+
+    <div class="moove-card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="moove-table table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>รหัสคูปอง</th>
+                        <th>ส่วนลด</th>
+                        <th>ขั้นต่ำ</th>
+                        <th>ลดสูงสุด</th>
+                        <th>ใช้งาน</th>
+                        <th>หมดอายุ</th>
+                        <th>สถานะ</th>
+                        <th>จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in coupons %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ c.code }}</td>
+                        <td>
+                            {% if c.discount_type == 'fixed' %}
+                                ฿{{ "%.0f"|format(c.discount_value) }}
+                            {% else %}
+                                {{ "%.0f"|format(c.discount_value) }}%
+                            {% endif %}
+                        </td>
+                        <td>{{ "฿%.0f"|format(c.min_purchase) if c.min_purchase else '-' }}</td>
+                        <td>{{ "฿%.0f"|format(c.max_discount) if c.max_discount else '-' }}</td>
+                        <td>
+                            {{ c.used_count }} / 
+                            {% if c.usage_limit %}{{ c.usage_limit }}{% else %}&infin;{% endif %}
+                        </td>
+                        <td>
+                            {% if c.expires_at %}
+                                {{ c.expires_at.strftime('%d/%m/%Y %H:%M') }}
+                            {% else %}
+                                ไม่มี
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if c.is_active %}
+                                <span class="badge bg-success rounded-pill">เปิดใช้งาน</span>
+                            {% else %}
+                                <span class="badge bg-secondary rounded-pill">ปิดใช้งาน</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <form method="POST" action="/admin/coupons/{{ c.id }}/toggle" class="m-0">
+                                    <button type="submit" class="btn btn-sm btn-{{ 'warning' if c.is_active else 'success' }} px-2" title="เปิด/ปิดการใช้งาน">
+                                        <i class="bi bi-power"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="/admin/coupons/{{ c.id }}/delete" class="m-0" onsubmit="return confirm('ยืนยันการลบคูปองนี้ใช่หรือไม่?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger px-2" title="ลบ">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">ยังไม่มีคูปองส่วนลดในระบบ</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Coupon Modal -->
+<div class="modal fade" id="createCouponModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border);">
+            <form method="POST" action="/admin/coupons/create">
+                <div class="modal-header border-bottom-0">
+                    <h5 class="modal-title fw-bold">สร้างคูปองใหม่</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: var(--invert-close-btn);"></button>
+                </div>
+                <div class="modal-body pt-0">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">รหัสคูปอง (Code)</label>
+                        <input type="text" name="code" class="form-control" placeholder="เช่น NEWYEAR2026, DISCOUNT50" required style="text-transform: uppercase;">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">ประเภทส่วนลด</label>
+                            <select name="discount_type" class="form-select" required>
+                                <option value="fixed">ลดเป็นจำนวนเงิน (฿)</option>
+                                <option value="percent">ลดเป็นเปอร์เซ็นต์ (%)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">มูลค่าส่วนลด</label>
+                            <input type="number" name="discount_value" class="form-control" step="0.01" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">ยอดซื้อขั้นต่ำ (฿)</label>
+                            <input type="number" name="min_purchase" class="form-control" step="1" min="0" placeholder="0 = ไม่มีขั้นต่ำ">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">ลดสูงสุด (฿) <span class="text-secondary">(เฉพาะ %)</span></label>
+                            <input type="number" name="max_discount" class="form-control" step="1" min="0" placeholder="ไม่มีจำกัด">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">จำกัดจำนวนครั้งการใช้งาน</label>
+                            <input type="number" name="usage_limit" class="form-control" step="1" min="1" placeholder="ไม่จำกัด">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">วันหมดอายุ</label>
+                            <input type="datetime-local" name="expires_at" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="is_active" id="isActive" checked value="1">
+                        <label class="form-check-label" for="isActive">เปิดใช้งานทันที</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary">สร้างคูปอง</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

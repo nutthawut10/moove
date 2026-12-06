@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Moove{% endblock %}
+
+{% block scripts_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <h1><i class="bi bi-speedometer2 me-2" style="color:var(--primary)"></i>แดชบอร์ดวิเคราะห์ข้อมูล</h1>
+            <p class="subtitle mb-0">สรุปยอดขายและข้อมูลเชิงลึกแบบ Real-time</p>
+        </div>
+        <!-- Smart Filter Group -->
+        <div class="btn-group shadow-sm filter-group bg-card" style="border-radius: var(--radius-sm)">
+            <button class="btn btn-outline-primary btn-sm active" id="btn-today" onclick="setDashboardPeriod('today')">วันนี้</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-7d" onclick="setDashboardPeriod('7d')">7 วัน</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-30d" onclick="setDashboardPeriod('30d')">30 วัน</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-this_month" onclick="setDashboardPeriod('this_month')">เดือนนี้</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-this_year" onclick="setDashboardPeriod('this_year')">ปีนี้</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-all" onclick="setDashboardPeriod('all')">ทั้งหมด</button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3 fade-in-up" style="animation-delay: 0.1s">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:var(--success-light);color:var(--success)"><i class="bi bi-currency-exchange"></i></div>
+                <div class="stat-value" id="kpi-revenue">฿{{ "{:,.0f}".format(total_revenue) }}</div>
+                <div class="stat-label">รายได้รวม <span id="kpi-period-1" class="text-muted" style="font-size:0.7rem">(7 วัน)</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3 fade-in-up" style="animation-delay: 0.2s">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:var(--primary-light);color:var(--primary)"><i class="bi bi-receipt"></i></div>
+                <div class="stat-value" id="kpi-orders">{{ total_orders }}</div>
+                <div class="stat-label">คำสั่งซื้อ <span id="kpi-period-2" class="text-muted" style="font-size:0.7rem">(7 วัน)</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3 fade-in-up" style="animation-delay: 0.3s">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:var(--warning-light);color:#B07A00"><i class="bi bi-bag-check"></i></div>
+                <div class="stat-value" id="kpi-aov">฿0</div>
+                <div class="stat-label">ยอดเฉลี่ยต่อบิล (AOV)</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3 fade-in-up">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:{{ 'var(--danger-light)' if low_stock else 'var(--primary-light)' }};color:{{ 'var(--danger)' if low_stock else 'var(--primary)' }}">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div class="stat-value">{{ low_stock|length }}</div>
+                <div class="stat-label">สินค้าสต็อกต่ำ</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alert -->
+    {% if low_stock %}
+    <div class="alert alert-danger d-flex align-items-center mb-4 fade-in-up" style="border-radius:var(--radius-md)">
+        <i class="bi bi-exclamation-triangle-fill me-2" style="font-size:1.2rem"></i>
+        <div>
+            <strong>สต็อกต่ำ!</strong>
+            {% for p in low_stock %}
+                <span class="badge bg-danger ms-1">{{ p.flavor_name }} ({{ p.stock_quantity }})</span>
+            {% endfor %}
+            <a href="/admin/inventory" class="ms-2">จัดการสต็อก →</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Charts -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8 fade-in-up">
+            <div class="moove-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h5 class="fw-600 mb-0">แนวโน้มยอดขาย</h5>
+                    </div>
+                    <div style="height:280px"><canvas id="salesChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 fade-in-up">
+            <div class="moove-card">
+                <div class="card-body">
+                    <h5 class="fw-600 mb-3">สัดส่วนรสชาติ</h5>
+                    <div style="height:280px"><canvas id="flavorChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => setDashboardPeriod('7d'));
+</script>
+<style>
+.filter-group .btn { border-color: var(--border); color: var(--text); }
+.filter-group .btn.active { background-color: var(--primary); color: #fff; border-color: var(--primary); }
+</style>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}ติดตามสต็อกและยอดขาย — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+        <div>
+            <a href="/admin" class="text-muted" style="font-size:.85rem"><i class="bi bi-arrow-left me-1"></i>แดชบอร์ด</a>
+            <h1 class="mt-2"><i class="bi bi-bar-chart-line me-2" style="color:var(--primary)"></i>ติดตามสต็อกและยอดขาย</h1>
+        </div>
+        <div>
+            <div class="btn-group me-2">
+                <a href="/admin/reports?period=daily" class="btn {{ 'btn-moove' if period == 'daily' else 'btn-moove-outline' }} btn-moove-sm">รายวัน</a>
+                <a href="/admin/reports?period=monthly" class="btn {{ 'btn-moove' if period == 'monthly' else 'btn-moove-outline' }} btn-moove-sm">รายเดือน</a>
+                <a href="/admin/reports?period=yearly" class="btn {{ 'btn-moove' if period == 'yearly' else 'btn-moove-outline' }} btn-moove-sm">รายปี</a>
+                <a href="/admin/reports?period=all" class="btn {{ 'btn-moove' if period == 'all' else 'btn-moove-outline' }} btn-moove-sm">ทั้งหมด</a>
+            </div>
+            <a href="/admin/api/export-sales?period={{ period }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> Export CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Product Summary Table -->
+    <div class="moove-card mb-4 fade-in-up">
+        <div class="card-body">
+            <h5 class="fw-600 mb-3"><i class="bi bi-box-seam me-2"></i>สรุปยอดขายและสต็อกคงเหลือ ({{ 'รายวัน' if period == 'daily' else 'รายเดือน' if period == 'monthly' else 'รายปี' if period == 'yearly' else 'ทั้งหมด' }})</h5>
+            <div class="table-responsive">
+                <table class="moove-table">
+                    <thead>
+                        <tr>
+                            <th>สินค้า</th>
+                            <th>สต็อกคงเหลือ</th>
+                            <th>ขายได้ (ชิ้น)</th>
+                            <th>รายได้รวม</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in summary %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if row.image_url %}
+                                    <img src="{{ row.image_url }}" alt="{{ row.flavor_name }}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;background:{{ row.color_hex or 'transparent' }}">
+                                    {% else %}
+                                    <div style="width:40px;height:40px;border-radius:8px;background:{{ row.color_hex or '#ccc' }}"></div>
+                                    {% endif %}
+                                    <div class="fw-500">{{ row.flavor_name }} <br><span class="text-muted" style="font-size:.8rem">({{ row.flavor_name_th }})</span></div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="stock-badge {% if row.stock_quantity > 10 %}stock-in{% elif row.stock_quantity > 0 %}stock-low{% else %}stock-out{% endif %}">
+                                    {{ row.stock_quantity }} ชิ้น
+                                </span>
+                            </td>
+                            <td class="fw-600">{{ row.total_sold }}</td>
+                            <td class="fw-600" style="color:var(--primary)">฿{{ "%.0f"|format(row.total_revenue) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Orders Table -->
+    <div class="moove-card fade-in-up" style="animation-delay: .1s">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-600 mb-0"><i class="bi bi-list-check me-2"></i>รายละเอียดการสั่งซื้อ</h5>
+                <div class="input-group input-group-sm" style="max-width: 250px;">
+                    <span class="input-group-text bg-transparent" style="border-color: var(--border); color: var(--text-muted);"><i class="bi bi-search"></i></span>
+                    <input type="text" id="searchDetails" class="form-control border-start-0 ps-0" style="background-color: var(--bg-card); color: var(--text); border-color: var(--border);" placeholder="ค้นหาชื่อลูกค้า, สินค้า...">
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="moove-table" id="detailsTable">
+                    <thead>
+                        <tr>
+                            <th>วันที่</th>
+                            <th>ออเดอร์</th>
+                            <th>ลูกค้า</th>
+                            <th>สินค้าที่สั่ง</th>
+                            <th>จำนวน</th>
+                            <th>ส่วนลด</th>
+                            <th>ยอดสุทธิ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in details %}
+                        <tr>
+                            <td style="font-size:.85rem">{{ d.created_at.strftime('%d/%m/%y %H:%M') if d.created_at else '-' }}</td>
+                            <td><a href="/admin/orders/{{ d.order_id }}" class="text-decoration-none">#{{ d.order_id }}</a></td>
+                            <td class="fw-500">{{ d.customer_name }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if d.image_url %}
+                                    <img src="{{ d.image_url }}" alt="{{ d.flavor_name }}" style="width:24px;height:24px;border-radius:4px;object-fit:cover;background:{{ d.color_hex or 'transparent' }}">
+                                    {% else %}
+                                    <div style="width:12px;height:12px;border-radius:50%;background:{{ d.color_hex or '#ccc' }}"></div>
+                                    {% endif %}
+                                    {{ d.flavor_name }}
+                                </div>
+                            </td>
+                            <td class="fw-600">{{ d.quantity }}</td>
+                            <td class="text-success" style="font-size: .85rem;">
+                                {% if d.discount_amount and d.discount_amount > 0 %}
+                                    -฿{{ "%.0f"|format(d.discount_amount) }}
+                                    <br><span class="badge bg-light text-secondary border" style="font-size:.7rem">{{ d.coupon_code }}</span>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td class="fw-600" style="color:var(--primary)">฿{{ "%.0f"|format(d.subtotal) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">ไม่พบข้อมูลการสั่งซื้อในช่วงเวลานี้</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchDetails');
+    const tableRows = document.querySelectorAll('#detailsTable tbody tr');
+
+    if(searchInput) {
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            tableRows.forEach(row => {
+                // skip if it's the empty state row
+                if(row.cells.length === 1) return;
+                
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

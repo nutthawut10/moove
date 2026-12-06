@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+{% block title %}ยืนยันคำสั่งซื้อ — Moove{% endblock %}
+
+{% block content %}
+<div class="container py-4 fade-in-up">
+    <!-- Breadcrumbs -->
+    <div class="moove-breadcrumb">
+        <a href="/">หน้าหลัก</a>
+        <span class="separator">/</span>
+        <a href="/cart">ตะกร้าสินค้า</a>
+        <span class="separator">/</span>
+        <span class="current">สั่งซื้อและจัดส่ง</span>
+    </div>
+
+    <div class="page-header">
+        <h1><i class="bi bi-credit-card me-2" style="color:var(--primary)"></i>ยืนยันคำสั่งซื้อ</h1>
+        <p class="subtitle">ตรวจสอบรายการและกรอกที่อยู่จัดส่ง</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Shipping Info -->
+        <div class="col-lg-7">
+            <form method="POST" id="checkoutForm">
+                <div class="moove-card mb-3">
+                    <div class="card-body">
+                        <h5 class="fw-600 mb-3"><i class="bi bi-truck me-2"></i>ข้อมูลจัดส่ง</h5>
+
+                        {% if not current_user.is_authenticated %}
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="guest_name">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="guest_name" name="guest_name" value="{{ guest_info.guest_name or '' }}" required>
+                            </div>
+                            <div class="col-md-6 mt-3 mt-md-0">
+                                <label class="form-label" for="guest_phone">เบอร์โทรศัพท์ <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="guest_phone" name="guest_phone" value="{{ guest_info.guest_phone or '' }}" required {% if require_otp %}readonly{% endif %}>
+                                    <button type="button" class="btn btn-outline-primary" id="btnReqOtpGuest" style="display: {% if require_otp %}block{% else %}none{% endif %};">ขอ OTP</button>
+                                </div>
+                                <div id="otpSectionGuest" class="mt-2" style="display: {% if require_otp %}block{% else %}none{% endif %};">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control text-center tracking-widest" id="otpCodeGuest" placeholder="รหัส OTP 6 หลัก" maxlength="6">
+                                        <button type="button" class="btn btn-primary" id="btnVerifyOtpGuest">ยืนยัน</button>
+                                    </div>
+                                    <small id="otpMessageGuest" class="text-success mt-1 d-block" style="display: none;"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-12 mt-3">
+                                <label class="form-label" for="guest_email">อีเมล (สำหรับรับแจ้งเตือน)</label>
+                                <input type="email" class="form-control" id="guest_email" name="guest_email" placeholder="ตัวเลือกเพิ่มเติม">
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-500">วิธีการรับสินค้า <span class="text-danger">*</span></label>
+                            <div class="row g-2 mb-3">
+                                {% if addresses %}
+                                    {% for addr in addresses %}
+                                    <div class="col-md-6">
+                                        <div class="card h-100 address-select-card" style="cursor: pointer; transition: 0.2s;" data-address="{{ addr.address_text }}" data-type="delivery">
+                                            <div class="card-body py-2 px-3">
+                                                <h6 class="fw-bold mb-1" style="font-size: 0.9rem;">
+                                                    {% if addr.label == 'บ้าน' or addr.label == 'Home' %}<i class="bi bi-house-door text-primary me-1"></i>
+                                                    {% elif addr.label == 'ที่ทำงาน' or addr.label == 'Work' %}<i class="bi bi-building text-primary me-1"></i>
+                                                    {% else %}<i class="bi bi-geo-alt text-primary me-1"></i>{% endif %}
+                                                    {{ addr.label }}
+                                                </h6>
+                                                <p class="text-muted mb-0 text-truncate" style="font-size: 0.8rem;">{{ addr.address_text }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="col-md-6">
+                                        <div class="card h-100 address-select-card border-moove bg-light" style="cursor: pointer; transition: 0.2s;" data-address="" data-type="delivery">
+                                            <div class="card-body py-2 px-3">
+                                                <h6 class="fw-bold mb-1" style="font-size: 0.9rem;"><i class="bi bi-truck text-primary me-1"></i> จัดส่งตามที่อยู่</h6>
+                                                <p class="text-muted mb-0" style="font-size: 0.8rem;">ระบุที่อยู่สำหรับจัดส่ง</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                
+                                <div class="col-md-6">
+                                    <div class="card h-100 address-select-card" style="cursor: pointer; transition: 0.2s;" data-address="มารับเองที่ร้าน" data-type="pickup">
+                                        <div class="card-body py-2 px-3">
+                                            <h6 class="fw-bold mb-1" style="font-size: 0.9rem;"><i class="bi bi-shop text-success me-1"></i> มารับเองที่ร้าน</h6>
+                                            <p class="text-muted mb-0" style="font-size: 0.8rem;">รับสินค้าด้วยตัวเองที่สาขา</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3" id="addressInputContainer">
+                            <label class="form-label" for="address">ที่อยู่จัดส่ง <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="address" name="address" rows="3"
+                                      placeholder="บ้านเลขที่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"
+                                      required>{% if addresses %}{{ addresses[0].address_text }}{% elif current_user.is_authenticated %}{{ current_user.address or '' }}{% else %}{{ guest_info.shipping_address or '' }}{% endif %}</textarea>
+                        </div>
+                        
+                        <script>
+                            document.addEventListener('DOMContentLoaded', () => {
+                                const cards = document.querySelectorAll('.address-select-card');
+                                const textarea = document.getElementById('address');
+                                const addrContainer = document.getElementById('addressInputContainer');
+                                
+                                cards.forEach(card => {
+                                    card.addEventListener('click', () => {
+                                        cards.forEach(c => c.classList.remove('border-moove', 'bg-light'));
+                                        card.classList.add('border-moove', 'bg-light');
+                                        
+                                        const type = card.getAttribute('data-type');
+                                        const addressText = card.getAttribute('data-address');
+                                        
+                                        if (type === 'pickup') {
+                                            addrContainer.style.display = 'none';
+                                            textarea.value = addressText;
+                                            textarea.removeAttribute('required');
+                                        } else {
+                                            addrContainer.style.display = 'block';
+                                            textarea.value = addressText;
+                                            textarea.setAttribute('required', 'required');
+                                        }
+                                    });
+                                });
+                                
+                                // Set initial state
+                                {% if addresses %}
+                                    // Member with addresses
+                                    if(cards.length > 0) cards[0].click();
+                                {% else %}
+                                    // Guest or member without addresses
+                                    if(textarea.value && textarea.value !== 'มารับเองที่ร้าน') {
+                                        cards[0].click(); // Select Delivery
+                                    } else if(textarea.value === 'มารับเองที่ร้าน') {
+                                        cards[1].click(); // Select Pickup
+                                    }
+                                {% endif %}
+                            });
+                        </script>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="note">หมายเหตุ (ถ้ามี)</label>
+                            <input type="text" class="form-control" id="note" name="note"
+                                   placeholder="เช่น โทรก่อนส่ง, วางหน้าบ้าน ฯลฯ">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="moove-card">
+                    <div class="card-body">
+                        <h5 class="fw-600 mb-3"><i class="bi bi-receipt me-2"></i>รายการสินค้า</h5>
+                        {% for item in items %}
+                        <div class="d-flex align-items-center justify-content-between py-2"
+                             style="border-bottom:1px solid var(--border)">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if item.image_url %}
+                                <img src="{{ item.image_url }}" alt="{{ item.flavor_name }}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;background:{{ item.color_hex or '#ccc' }}">
+                                {% else %}
+                                <div style="width:36px;height:36px;border-radius:8px;background:{{ item.color_hex or '#ccc' }}"></div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-500" style="font-size:.9rem">{{ item.flavor_name }}</div>
+                                    <div class="text-muted" style="font-size:.8rem">× {{ item.qty }}</div>
+                                </div>
+                            </div>
+                            <span class="fw-600">฿{{ "%.0f"|format(item.subtotal) }}</span>
+                        </div>
+                        {% endfor %}
+
+                        <div class="d-flex justify-content-between mt-3 pt-2">
+                            <span class="fw-700" style="font-size:1.1rem">ยอดรวม</span>
+                            <span class="fw-700" style="font-size:1.3rem; color:var(--primary)">฿{{ "%.0f"|format(total) }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-moove w-100 py-3 mt-3" style="font-size:1rem">
+                    <i class="bi bi-check-circle"></i> ยืนยันสั่งซื้อ — ฿{{ "%.0f"|format(total) }}
+                </button>
+            </form>
+        </div>
+
+        <!-- PromptPay QR -->
+        <div class="col-lg-5">
+            <div class="moove-card" style="position:sticky; top:80px">
+                <div class="qr-container">
+                    <p class="text-muted mb-2" style="font-size:.85rem">ชำระเงินผ่าน PromptPay</p>
+                    <img src="data:image/png;base64,{{ qr_base64 }}" alt="PromptPay QR Code">
+                    <div class="qr-amount">฿{{ "%.2f"|format(total) }}</div>
+                    <div class="qr-label">สแกน QR เพื่อชำระเงิน</div>
+                    <hr class="my-3">
+                    <p class="text-muted mb-0" style="font-size:.8rem">
+                        <i class="bi bi-info-circle me-1"></i>
+                        กดยืนยันสั่งซื้อก่อน แล้วอัปโหลดสลิปในหน้าถัดไป
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not current_user.is_authenticated %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const phoneInput = document.getElementById('guest_phone');
+    const btnReqOtp = document.getElementById('btnReqOtpGuest');
+    const otpSection = document.getElementById('otpSectionGuest');
+    const btnVerifyOtp = document.getElementById('btnVerifyOtpGuest');
+    const otpCode = document.getElementById('otpCodeGuest');
+    const otpMessage = document.getElementById('otpMessageGuest');
+    const checkoutForm = document.getElementById('checkoutForm');
+    
+    let isPhoneVerified = {% if require_otp %}false{% else %}true{% endif %};
+    let phoneNeedsOtp = {% if require_otp %}true{% else %}false{% endif %};
+    
+    // Check phone on blur
+    if (phoneInput) {
+        phoneInput.addEventListener('blur', async () => {
+            const phone = phoneInput.value.trim();
+            if(!phone || phone.length < 9) return;
+            
+            try {
+                const res = await fetch('/api/check_guest_phone', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({phone})
+                });
+                const data = await res.json();
+                
+                if(data.is_member) {
+                    // Auto fill member details
+                    if (data.auto_fill) {
+                        if (data.auto_fill.name && document.getElementById('guest_name')) {
+                            document.getElementById('guest_name').value = data.auto_fill.name;
+                        }
+                        if (data.auto_fill.email && document.getElementById('guest_email')) {
+                            document.getElementById('guest_email').value = data.auto_fill.email;
+                        }
+                        if (data.auto_fill.address && document.getElementById('address')) {
+                            document.getElementById('address').value = data.auto_fill.address;
+                        }
+                    }
+                    
+                    phoneNeedsOtp = false;
+                    isPhoneVerified = true;
+                    btnReqOtp.style.display = 'none';
+                    otpSection.style.display = 'none';
+                    return;
+                }
+                
+                if(data.needs_otp && !data.verified) {
+                    phoneNeedsOtp = true;
+                    isPhoneVerified = false;
+                    btnReqOtp.style.display = 'block';
+                    otpSection.style.display = 'none';
+                    phoneInput.readOnly = false;
+                } else {
+                    phoneNeedsOtp = false;
+                    isPhoneVerified = true;
+                    btnReqOtp.style.display = 'none';
+                    otpSection.style.display = 'none';
+                }
+            } catch(e) {
+                console.error('Error checking phone:', e);
+            }
+        });
+    }
+
+    if (btnReqOtp) {
+        btnReqOtp.addEventListener('click', async () => {
+            const phone = phoneInput.value.trim();
+            if(!phone || phone.length < 9) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ข้อมูลไม่ครบถ้วน',
+                    text: 'กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง',
+                    confirmButtonColor: 'var(--primary)'
+                });
+                return;
+            }
+            
+            btnReqOtp.disabled = true;
+            btnReqOtp.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังส่ง...';
+            
+            try {
+                const res = await fetch('/api/otp/request', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({phone})
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    otpSection.style.display = 'block';
+                    otpMessage.style.display = 'block';
+                    otpMessage.className = 'text-success mt-1 d-block';
+                    otpMessage.innerText = data.message;
+                    phoneInput.readOnly = true;
+                    btnReqOtp.innerText = 'ส่งอีกครั้ง';
+                    btnReqOtp.disabled = false;
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด',
+                        text: data.message,
+                        confirmButtonColor: 'var(--primary)'
+                    });
+                    btnReqOtp.disabled = false;
+                    btnReqOtp.innerText = 'ขอ OTP';
+                }
+            } catch(e) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ข้อผิดพลาด',
+                    text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+                    confirmButtonColor: 'var(--primary)'
+                });
+                btnReqOtp.disabled = false;
+                btnReqOtp.innerText = 'ขอ OTP';
+            }
+        });
+    }
+
+    if (btnVerifyOtp) {
+        btnVerifyOtp.addEventListener('click', async () => {
+            const phone = phoneInput.value.trim();
+            const otp = otpCode.value.trim();
+            
+            if(!otp || otp.length !== 6) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ข้อมูลไม่ครบถ้วน',
+                    text: 'กรุณากรอก OTP 6 หลัก',
+                    confirmButtonColor: 'var(--primary)'
+                });
+                return;
+            }
+            
+            btnVerifyOtp.disabled = true;
+            btnVerifyOtp.innerText = 'รอสักครู่...';
+            
+            try {
+                const res = await fetch('/api/otp/verify', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({phone, otp})
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    isPhoneVerified = true;
+                    otpMessage.className = 'text-success mt-1 d-block fw-bold';
+                    otpMessage.innerHTML = '<i class="bi bi-check-circle-fill"></i> ยืนยันเบอร์โทรศัพท์สำเร็จ';
+                    btnVerifyOtp.style.display = 'none';
+                    otpCode.readOnly = true;
+                    btnReqOtp.style.display = 'none';
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'การยืนยันไม่สำเร็จ',
+                        text: data.message,
+                        confirmButtonColor: 'var(--primary)'
+                    });
+                    btnVerifyOtp.disabled = false;
+                    btnVerifyOtp.innerText = 'ยืนยัน';
+                }
+            } catch(e) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ข้อผิดพลาด',
+                    text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+                    confirmButtonColor: 'var(--primary)'
+                });
+                btnVerifyOtp.disabled = false;
+                btnVerifyOtp.innerText = 'ยืนยัน';
+            }
+        });
+    }
+
+    if (checkoutForm) {
+        checkoutForm.addEventListener('submit', (e) => {
+            if (phoneNeedsOtp && !isPhoneVerified) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณายืนยันเบอร์โทรศัพท์',
+                    text: 'คุณต้องยืนยันเบอร์โทรศัพท์ด้วย OTP ก่อนสั่งซื้อ',
+                    confirmButtonColor: 'var(--primary)'
+                });
+            }
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

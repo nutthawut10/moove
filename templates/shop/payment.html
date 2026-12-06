@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}ชำระเงิน #{{ order.id }} — Moove{% endblock %}
+
+{% block content %}
+<div class="container py-4 fade-in-up" style="max-width:600px">
+    <!-- Breadcrumbs -->
+    <div class="moove-breadcrumb">
+        <a href="/">หน้าหลัก</a>
+        <span class="separator">/</span>
+        <span class="current">ชำระเงิน</span>
+    </div>
+
+    <div class="page-header text-center">
+        <h1><i class="bi bi-qr-code me-2" style="color:var(--primary)"></i>ชำระเงิน</h1>
+        <p class="subtitle">คำสั่งซื้อ #{{ order.id }}</p>
+    </div>
+
+    <div class="moove-card fade-in-up">
+        <!-- QR Code -->
+        <div class="qr-container">
+            <img src="data:image/png;base64,{{ qr_base64 }}" alt="PromptPay QR Code">
+            <div class="qr-amount">฿{{ "%.2f"|format(order.total_price) }}</div>
+            <div class="qr-label">สแกน QR Code ด้วยแอปธนาคาร</div>
+        </div>
+
+        <!-- Order Items -->
+        <div class="card-body border-top">
+            <h6 class="fw-600 mb-3">รายการสินค้า</h6>
+            {% for item in items %}
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width:28px;height:28px;border-radius:6px;background:{{ item.color_hex or '#ccc' }}"></div>
+                    <span style="font-size:.9rem">{{ item.flavor_name }} × {{ item.quantity }}</span>
+                </div>
+                <span class="fw-500" style="font-size:.9rem">฿{{ "%.0f"|format(item.unit_price * item.quantity) }}</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Upload Slip -->
+        <div class="card-body border-top">
+            <h6 class="fw-600 mb-3"><i class="bi bi-cloud-upload me-1"></i>อัปโหลดสลิปการโอนเงิน</h6>
+            <form method="POST" action="/order/{{ order.id }}/upload-slip" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <input type="file" class="form-control" name="slip" accept="image/*" required
+                           id="slipInput">
+                </div>
+                <div id="slipPreview" class="mb-3 text-center" style="display:none">
+                    <img id="slipImg" style="max-width:100%;max-height:300px;border-radius:8px;box-shadow:var(--shadow-md)">
+                </div>
+                <button type="submit" class="btn btn-moove w-100">
+                    <i class="bi bi-send"></i> ส่งสลิปการโอนเงิน
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="text-center mt-3">
+        <a href="/orders" class="text-muted" style="font-size:.85rem">
+            <i class="bi bi-arrow-left me-1"></i>กลับไปหน้าคำสั่งซื้อ
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('slipInput')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            document.getElementById('slipImg').src = ev.target.result;
+            document.getElementById('slipPreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+</script>
+{% endblock %}

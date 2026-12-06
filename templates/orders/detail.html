@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}คำสั่งซื้อ #{{ order.id }} — Moove{% endblock %}
+
+{% block content %}
+<div class="container py-4 fade-in-up" style="max-width:700px">
+    <!-- Breadcrumbs -->
+    <div class="moove-breadcrumb">
+        <a href="/">หน้าหลัก</a>
+        <span class="separator">/</span>
+        <span class="current">คำสั่งซื้อ #{{ order.id }}</span>
+    </div>
+
+    <div class="page-header">
+        <h1>คำสั่งซื้อ #{{ order.id }}</h1>
+    </div>
+
+    <!-- Status -->
+    <div class="moove-card mb-3 fade-in-up">
+        <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted" style="font-size:.8rem">สถานะ</div>
+                <span class="status-badge status-{{ order.status }}" style="font-size:.9rem">
+                    {% if order.status == 'pending' %}⏳ รอชำระเงิน
+                    {% elif order.status == 'paid' %}💳 ชำระเงินแล้ว — รอยืนยัน
+                    {% elif order.status == 'confirmed' %}✅ ยืนยันแล้ว
+                    {% elif order.status == 'shipped' %}🚚 กำลังจัดส่ง
+                    {% elif order.status == 'completed' %}✓ สำเร็จ
+                    {% elif order.status == 'cancelled' %}✕ ยกเลิก
+                    {% endif %}
+                </span>
+            </div>
+            <div class="text-end">
+                <div class="text-muted" style="font-size:.8rem">วันที่สั่ง</div>
+                <div class="fw-500">{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else '-' }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items -->
+    <div class="moove-card mb-3 fade-in-up">
+        <div class="card-body">
+            <h6 class="fw-600 mb-3">รายการสินค้า</h6>
+            {% for item in items %}
+            <div class="d-flex align-items-center justify-content-between py-2"
+                 style="{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width:36px;height:36px;border-radius:8px;background:{{ item.color_hex or '#ccc' }}"></div>
+                    <div>
+                        <div class="fw-500" style="font-size:.9rem">{{ item.flavor_name }}</div>
+                        <div class="text-muted" style="font-size:.8rem">฿{{ "%.0f"|format(item.unit_price) }} × {{ item.quantity }}</div>
+                    </div>
+                </div>
+                <span class="fw-600">฿{{ "%.0f"|format(item.unit_price * item.quantity) }}</span>
+            </div>
+            {% endfor %}
+            <hr>
+            <div class="d-flex justify-content-between">
+                <span class="fw-700">ยอดรวม</span>
+                <span class="fw-700" style="font-size:1.2rem; color:var(--primary)">฿{{ "%.0f"|format(order.total_price) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shipping -->
+    <div class="moove-card mb-3 fade-in-up">
+        <div class="card-body">
+            <h6 class="fw-600 mb-2"><i class="bi bi-truck me-1"></i>ที่อยู่จัดส่ง</h6>
+            <p class="mb-0 text-muted" style="font-size:.9rem">{{ order.shipping_address or 'ไม่ได้ระบุ' }}</p>
+            {% if order.note %}
+            <div class="mt-2 p-2 rounded" style="background:var(--bg); font-size:.85rem">
+                <strong>หมายเหตุ:</strong> {{ order.note }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Payment slip -->
+    {% if order.payment_slip_url %}
+    <div class="moove-card fade-in-up">
+        <div class="card-body">
+            <h6 class="fw-600 mb-2"><i class="bi bi-image me-1"></i>สลิปการโอนเงิน</h6>
+            <img src="{{ order.payment_slip_url }}" alt="Payment Slip"
+                 style="max-width:100%;border-radius:8px;box-shadow:var(--shadow-sm)">
+        </div>
+    </div>
+    {% elif order.status == 'pending' %}
+    <div class="text-center mt-3">
+        <a href="/order/{{ order.id }}/payment" class="btn btn-moove">
+            <i class="bi bi-qr-code"></i> ไปหน้าชำระเงิน
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

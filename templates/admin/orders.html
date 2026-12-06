@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}จัดการคำสั่งซื้อ — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <a href="/admin" class="text-muted" style="font-size:.85rem"><i class="bi bi-arrow-left me-1"></i>แดชบอร์ด</a>
+        <h1 class="mt-2"><i class="bi bi-receipt-cutoff me-2" style="color:var(--primary)"></i>จัดการคำสั่งซื้อ</h1>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-3 align-items-center g-3">
+        <div class="col-md-7 d-flex gap-2 flex-wrap">
+            <a href="/admin/orders" class="btn {{ 'btn-moove' if not status_filter else 'btn-moove-outline' }} btn-moove-sm">ทั้งหมด</a>
+            <a href="/admin/orders?status=pending" class="btn {{ 'btn-moove' if status_filter=='pending' else 'btn-moove-outline' }} btn-moove-sm">รอชำระ</a>
+            <a href="/admin/orders?status=paid" class="btn {{ 'btn-moove' if status_filter=='paid' else 'btn-moove-outline' }} btn-moove-sm">ชำระแล้ว</a>
+            <a href="/admin/orders?status=confirmed" class="btn {{ 'btn-moove' if status_filter=='confirmed' else 'btn-moove-outline' }} btn-moove-sm">ยืนยันแล้ว</a>
+            <a href="/admin/orders?status=shipped" class="btn {{ 'btn-moove' if status_filter=='shipped' else 'btn-moove-outline' }} btn-moove-sm">จัดส่ง</a>
+            <a href="/admin/orders?status=completed" class="btn {{ 'btn-moove' if status_filter=='completed' else 'btn-moove-outline' }} btn-moove-sm">สำเร็จ</a>
+        </div>
+        <div class="col-md-5 d-flex gap-2 justify-content-md-end">
+            <select id="monthFilter" class="form-select form-select-sm" style="max-width: 140px; background-color: var(--bg-card); color: var(--text); border-color: var(--border);">
+                <option value="">ทุกเดือน</option>
+                <option value="01">มกราคม</option>
+                <option value="02">กุมภาพันธ์</option>
+                <option value="03">มีนาคม</option>
+                <option value="04">เมษายน</option>
+                <option value="05">พฤษภาคม</option>
+                <option value="06">มิถุนายน</option>
+                <option value="07">กรกฎาคม</option>
+                <option value="08">สิงหาคม</option>
+                <option value="09">กันยายน</option>
+                <option value="10">ตุลาคม</option>
+                <option value="11">พฤศจิกายน</option>
+                <option value="12">ธันวาคม</option>
+            </select>
+            <div class="input-group input-group-sm" style="max-width: 250px;">
+                <span class="input-group-text bg-transparent" style="border-color: var(--border); color: var(--text-muted);"><i class="bi bi-search"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0" style="background-color: var(--bg-card); color: var(--text); border-color: var(--border);" placeholder="ค้นหาชื่อ, #ออเดอร์...">
+            </div>
+        </div>
+    </div>
+
+    {% if orders %}
+    <div class="moove-card">
+        <div class="table-responsive">
+            <table class="moove-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>ลูกค้า</th>
+                        <th>ยอดรวม</th>
+                        <th>สถานะ</th>
+                        <th>วันที่</th>
+                        <th>ดำเนินการ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr class="fade-in-up">
+                        <td class="fw-600">{{ o.id }}</td>
+                        <td>
+                            <div class="fw-500">{{ o.full_name or o.username or o.guest_name or 'Guest' }}</div>
+                        </td>
+                        <td class="fw-600" style="color:var(--primary)">฿{{ "%.0f"|format(o.total_price) }}</td>
+                        <td>
+                            <span class="status-badge status-{{ o.status }}">
+                                {% if o.status == 'pending' %}⏳ รอชำระ
+                                {% elif o.status == 'paid' %}💳 ชำระแล้ว
+                                {% elif o.status == 'confirmed' %}✅ ยืนยัน
+                                {% elif o.status == 'shipped' %}🚚 จัดส่ง
+                                {% elif o.status == 'completed' %}✓ สำเร็จ
+                                {% elif o.status == 'cancelled' %}✕ ยกเลิก
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td style="font-size:.85rem">{{ o.created_at.strftime('%d/%m/%y %H:%M') if o.created_at else '-' }}</td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="/admin/orders/{{ o.id }}" class="btn btn-moove-outline btn-moove-sm">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if o.status == 'paid' %}
+                                <form method="POST" action="/admin/orders/{{ o.id }}/confirm" style="display:inline">
+                                    <button type="submit" class="btn btn-moove btn-moove-sm"
+                                            onclick="return confirm('ยืนยันการชำระเงินและตัดสต็อก?')">
+                                        <i class="bi bi-check-lg"></i> ยืนยัน
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="moove-card">
+        <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <h5>ไม่พบคำสั่งซื้อ</h5>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const monthFilter = document.getElementById('monthFilter');
+    const tableRows = document.querySelectorAll('.moove-table tbody tr');
+
+    function filterTable() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const monthTerm = monthFilter.value;
+
+        tableRows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            // Get date cell (5th column -> index 4)
+            const dateCell = row.querySelector('td:nth-child(5)').textContent; 
+            
+            let matchSearch = text.includes(searchTerm);
+            let matchMonth = true;
+            
+            if (monthTerm) {
+                // Date format is dd/mm/yy HH:MM
+                const parts = dateCell.split('/');
+                if (parts.length >= 2) {
+                    matchMonth = parts[1] === monthTerm;
+                } else {
+                    matchMonth = false;
+                }
+            }
+
+            if (matchSearch && matchMonth) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    searchInput.addEventListener('input', filterTable);
+    monthFilter.addEventListener('change', filterTable);
+});
+</script>
+{% endblock %}

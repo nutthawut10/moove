@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
+    <meta name="description" content="Moove — สั่งซื้อโปรตีนออนไลน์ สะดวก รวดเร็ว">
+    <!-- PWA Setup -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#3B82F6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192x192.png">
+    
+    <!-- Open Graph / SEO -->
+    <meta property="og:title" content="{% block og_title %}Moove - Protein for your active life{% endblock %}">
+    <meta property="og:description" content="{% block og_desc %}สั่งซื้อเวย์โปรตีนออนไลน์ สะดวก รวดเร็ว พร้อมโปรโมชั่นพิเศษมากมาย ดื่มง่าย สบายท้อง{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}{{ request.host_url.rstrip('/') }}/static/icons/icon-512x512.png{% endblock %}">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <title>{% block title %}Moove{% endblock %}</title>
+    <!-- Theme Setup Script (Prevents FOUC) -->
+    <script>
+        let savedTheme = localStorage.getItem('moove-theme');
+        if (!savedTheme) {
+            // Default to light, but follow system if dark is preferred
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            savedTheme = prefersDark ? 'dark' : 'light';
+        }
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.setAttribute('data-bs-theme', 'dark');
+        } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.setAttribute('data-bs-theme', 'light');
+        }
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Moove CSS -->
+    <link href="/static/css/moove.css?v=5" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+{% block navbar %}
+<div class="navbar-wrapper">
+    <nav class="moove-navbar">
+        <div class="d-flex align-items-center justify-content-between w-100">
+            <a href="/" class="moove-brand">
+                <span class="brand-icon"><i class="bi bi-droplet-half"></i></span>
+                Moove
+            </a>
+
+            <div class="d-flex align-items-center gap-1">
+                <div class="desktop-nav-links d-flex align-items-center gap-1">
+                    <a href="/" class="nav-link"><i class="bi bi-shop"></i> <span class="d-none d-sm-inline">ร้านค้า</span></a>
+                    <a href="/cart" class="nav-link cart-badge position-relative" onclick="event.preventDefault(); openCartOffcanvas();">
+                        <i class="bi bi-bag"></i> <span class="d-none d-sm-inline">ตะกร้า</span>
+                        {% set cart_qty = session.get('cart', {}).values()|sum %}
+                        <span class="badge bg-danger rounded-pill shadow-sm" id="cart-count" style="display:{% if cart_qty > 0 %}flex{% else %}none{% endif %}; position: absolute; top: 0px; right: -5px; font-size: 0.65rem; min-width: 18px; height: 18px; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--bg-card);">{{ cart_qty }}</span>
+                    </a>
+                    <a href="/orders" class="nav-link"><i class="bi bi-receipt"></i> <span class="d-none d-sm-inline">คำสั่งซื้อ</span></a>
+                </div>
+
+                {% if current_user.is_authenticated %}
+
+                    {% if current_user.is_admin %}
+                    <!-- Admin Notifications -->
+                    <div class="dropdown ms-1">
+                        <a href="#" class="nav-link position-relative dropdown-profile-btn d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" style="width:34px;height:34px;border-radius:50%;color:var(--text)!important; background:rgba(255,255,255,0.05);" id="notifDropdownToggle">
+                            <i class="bi bi-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" id="notifBadge" style="display:none;width:10px;height:10px;"></span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg p-0 border-0 rounded-3 overflow-hidden" style="width: 350px; max-width: calc(100vw - 20px); background:var(--bg-card); z-index: 1050;" onclick="event.stopPropagation()">
+                            <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="border-color:var(--border)!important; background: rgba(128,128,128,0.05);">
+                                <h6 class="mb-0 fw-bold ms-1 text-primary"><i class="bi bi-bell-fill me-2"></i>การแจ้งเตือน</h6>
+                                <button class="btn btn-sm btn-link text-muted p-0 text-decoration-none fw-500" style="font-size:.85rem" onclick="markAllNotifsRead()">อ่านทั้งหมด</button>
+                            </div>
+                            <div id="notifList" class="overflow-y-auto" style="max-height: 400px; background: var(--bg-card);">
+                                <div class="text-center p-4 text-muted" style="font-size:.85rem">
+                                    <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                                    <div>กำลังโหลด...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Admin Menu Dropdown -->
+                    <div class="dropdown ms-1">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" style="color:var(--text)!important">
+                            <i class="bi bi-speedometer2 text-info"></i> <span class="d-none d-sm-inline">แอดมิน</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="background:var(--bg-card); border-color:var(--border);">
+                            <li><a class="dropdown-item" href="/admin"><i class="bi bi-graph-up me-2 text-primary"></i>แดชบอร์ดภาพรวม</a></li>
+                            <li><hr class="dropdown-divider" style="border-color:var(--border)"></li>
+                            <li><h6 class="dropdown-header text-muted" style="font-size: .75rem">ร้านค้า & ออเดอร์</h6></li>
+                            <li><a class="dropdown-item" href="/admin/orders"><i class="bi bi-receipt-cutoff me-2 text-info"></i>จัดการคำสั่งซื้อ</a></li>
+                            <li><a class="dropdown-item" href="/admin/orders?status=paid"><i class="bi bi-clock-history me-2 text-danger"></i>รอยืนยันสลิป</a></li>
+                            <li><a class="dropdown-item" href="/admin/store-qr"><i class="bi bi-qr-code-scan me-2 text-secondary"></i>QR หน้าร้าน</a></li>
+                            
+                            <li><h6 class="dropdown-header text-muted mt-2" style="font-size: .75rem">ข้อมูลสินค้า</h6></li>
+                            <li><a class="dropdown-item" href="/admin/inventory"><i class="bi bi-box-seam me-2 text-success"></i>สต็อกสินค้า</a></li>
+                            
+                            {% if current_user.is_owner %}
+                            <li><a class="dropdown-item" href="/admin/reports"><i class="bi bi-bar-chart-line me-2 text-warning"></i>รายงานยอดขาย</a></li>
+                            
+                            <li><h6 class="dropdown-header text-muted mt-2" style="font-size: .75rem">การจัดการระบบ</h6></li>
+                            <li><a class="dropdown-item" href="/admin/coupons"><i class="bi bi-ticket-perforated me-2 text-danger"></i>คูปองส่วนลด</a></li>
+                            <li><a class="dropdown-item" href="/admin/users"><i class="bi bi-people-fill me-2 text-primary"></i>จัดการบัญชีผู้ใช้</a></li>
+                            <li><a class="dropdown-item" href="/admin/settings"><i class="bi bi-gear-fill me-2 text-secondary"></i>ตั้งค่าระบบ</a></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="dropdown ms-1">
+                        <a class="nav-link dropdown-toggle dropdown-profile-btn" href="#" data-bs-toggle="dropdown" style="color:var(--text)!important; background:rgba(255,255,255,0.05);">
+                            <i class="bi bi-person-circle text-primary"></i>
+                            <span class="d-none d-md-inline">{{ current_user.username }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="background:var(--bg-card); border-color:var(--border);">
+                            <li><span class="dropdown-item-text text-muted small">{{ current_user.full_name or current_user.username }}</span></li>
+                            <li><hr class="dropdown-divider" style="border-color:var(--border)"></li>
+                            <li><a class="dropdown-item" href="/auth/profile"><i class="bi bi-person me-2"></i>โปรไฟล์</a></li>
+                            <li><hr class="dropdown-divider" style="border-color:var(--border)"></li>
+                            <li><a class="dropdown-item text-danger" href="/auth/logout"><i class="bi bi-box-arrow-right me-2"></i>ออกจากระบบ</a></li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a href="/auth/login" class="nav-link ms-2"><i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบ</a>
+                    <a href="/auth/register" class="btn btn-moove btn-moove-sm rounded-pill px-3">สมัครสมาชิก</a>
+                {% endif %}
+                
+                <div class="vr mx-1" style="height: 24px; align-self: center; opacity: 0.15;"></div>
+                
+                <button id="themeToggle" class="btn btn-link nav-link p-1 text-decoration-none d-flex align-items-center justify-content-center" style="width:34px;height:34px;border-radius:50%" title="สลับโหมดหน้าจอ">
+                    <i class="bi bi-moon-stars" id="themeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+</div>
+{% endblock %}
+
+<!-- Flash Messages -->
+<div class="position-fixed top-0 start-50 translate-middle-x p-3 d-flex flex-column gap-2" style="z-index: 1060; margin-top: 85px; pointer-events: none; width: 100%; max-width: 450px; transition: all 0.3s ease;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+        {% set icon = 'bi-info-circle-fill' %}
+        {% if category == 'success' %}{% set icon = 'bi-check-circle-fill' %}{% endif %}
+        {% if category == 'danger' %}{% set icon = 'bi-x-circle-fill' %}{% endif %}
+        {% if category == 'warning' %}{% set icon = 'bi-exclamation-triangle-fill' %}{% endif %}
+        
+        <div class="alert alert-{{ category }} d-flex align-items-center fade-in-up mb-0 alert-dismissible fade show floating-alert" role="alert" style="pointer-events: auto;">
+            <i class="bi {{ icon }} fs-4 me-3"></i>
+            <div class="flex-grow-1 fw-500" style="font-size: 0.95rem; line-height: 1.4;">{{ message }}</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="font-size: 0.8rem;"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+</div>
+
+<!-- Main Content -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Footer -->
+{% block footer %}
+<footer class="moove-footer">
+    <div class="container">
+        <p class="mb-1"><strong>Moove</strong> — Protein for your active life</p>
+        <p class="mb-0 mt-1" style="font-size: 0.8rem; opacity: 0.7;">Dev. by Quety 2026</p>
+    </div>
+</footer>
+{% endblock %}
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js (for admin) -->
+{% block scripts_head %}{% endblock %}
+<!-- Moove JS -->
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+
+<!-- Theme Toggle JS -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    
+    function updateThemeIcon() {
+        if (document.documentElement.getAttribute('data-theme') === 'light') {
+            themeIcon.classList.remove('bi-moon-stars');
+            themeIcon.classList.add('bi-sun-fill');
+            themeIcon.classList.add('text-warning');
+        } else {
+            themeIcon.classList.remove('bi-sun-fill');
+            themeIcon.classList.add('bi-moon-stars');
+            themeIcon.classList.remove('text-warning');
+        }
+    }
+    
+    updateThemeIcon();
+    
+    if(themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            document.documentElement.setAttribute('data-bs-theme', newTheme);
+            localStorage.setItem('moove-theme', newTheme);
+            updateThemeIcon();
+        });
+    }
+
+    // Listen for system theme changes if no local storage preference is set
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        if (!localStorage.getItem('moove-theme')) {
+            const newTheme = e.matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            document.documentElement.setAttribute('data-bs-theme', newTheme);
+            updateThemeIcon();
+        }
+    });
+});
+</script>
+
+{% if current_user.is_authenticated and current_user.is_admin %}
+<!-- Admin Notifications JS -->
+<script>
+let notifCount = 0;
+async function loadNotifs() {
+    try {
+        const res = await fetch('/admin/api/notifications');
+        const data = await res.json();
+        const badge = document.getElementById('notifBadge');
+        const list = document.getElementById('notifList');
+        
+        notifCount = data.length;
+        badge.style.display = notifCount > 0 ? 'block' : 'none';
+        
+        if (notifCount === 0) {
+            list.innerHTML = '<div class="text-center p-4 text-muted" style="font-size:.85rem"><i class="bi bi-bell-slash fs-4 d-block mb-2"></i>ไม่มีการแจ้งเตือนใหม่</div>';
+            return;
+        }
+        
+        list.innerHTML = data.map(n => `
+            <div class="p-3 border-bottom notif-item position-relative" style="border-color:var(--border)!important; cursor:pointer; transition: background-color 0.2s;" onclick="readNotif(${n.id}, '${n.link_url}')" onmouseover="this.style.backgroundColor='rgba(128,128,128,0.05)'" onmouseout="this.style.backgroundColor='transparent'">
+                <div class="d-flex gap-3 align-items-center">
+                    <div class="rounded-circle d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: rgba(59, 130, 246, 0.1); color: var(--primary);">
+                        <i class="bi ${n.type==='new_order' ? 'bi-bag-check-fill' : 'bi-receipt'} fs-5"></i>
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-600 text-light text-truncate" style="font-size:.9rem">${n.message}</div>
+                        <div class="text-muted mt-1" style="font-size:.75rem"><i class="bi bi-clock me-1"></i>${new Date(n.created_at).toLocaleString('th-TH')}</div>
+                    </div>
+                    <div class="flex-shrink-0 ms-2">
+                        <div class="rounded-circle bg-primary shadow-sm" style="width: 8px; height: 8px;"></div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } catch(e) {}
+}
+
+async function readNotif(id, url) {
+    try {
+        await fetch(`/admin/api/notifications/read/${id}`, {method: 'POST'});
+        if(url) window.location.href = url;
+    } catch(e) {}
+}
+
+async function markAllNotifsRead() {
+    try {
+        await fetch('/admin/api/notifications/read_all', {method: 'POST'});
+        loadNotifs();
+    } catch(e) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadNotifs();
+    setInterval(loadNotifs, 30000); // Check every 30s
+});
+</script>
+<style>
+.notif-item:hover { background: rgba(255,255,255,0.05); }
+[data-theme="light"] .notif-item:hover { background: rgba(0,0,0,0.05); }
+</style>
+{% endif %}
+
+<!-- Cart Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" style="background: var(--bg-card); border-left: 1px solid var(--border); width: 88vw; max-width: 400px; z-index: 10500; border-top-left-radius: 12px; border-bottom-left-radius: 12px;">
+  <div class="offcanvas-header border-bottom" style="border-color: var(--border)!important">
+    <h5 class="offcanvas-title fw-600"><i class="bi bi-bag-check me-2 text-primary"></i>ตะกร้าสินค้า</h5>
+    <button type="button" class="btn-close" style="filter: var(--invert-close-btn);" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column p-0" id="cartOffcanvasBody">
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function openCartOffcanvas() {
+    const offcanvas = new bootstrap.Offcanvas(document.getElementById('cartOffcanvas'));
+    offcanvas.show();
+    loadCartOffcanvas();
+}
+
+function loadCartOffcanvas() {
+    document.getElementById('cartOffcanvasBody').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>';
+    fetch('/api/cart/offcanvas')
+        .then(res => res.text())
+        .then(html => {
+            document.getElementById('cartOffcanvasBody').innerHTML = html;
+        });
+}
+
+function updateCartCount(count) {
+    const countBadge = document.getElementById('cart-count');
+    if (countBadge) {
+        countBadge.innerText = count;
+        countBadge.style.display = count > 0 ? 'flex' : 'none';
+    }
+    const mobileBadge = document.getElementById('mobile-cart-count');
+    if (mobileBadge) {
+        mobileBadge.innerText = count;
+        mobileBadge.style.display = count > 0 ? 'flex' : 'none';
+    }
+}
+
+function removeCartItem(productId) {
+    const formData = new FormData();
+    formData.append('product_id', productId);
+    
+    fetch('/api/cart/remove', {
+        method: 'POST',
+        body: formData,
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            updateCartCount(data.cart_count);
+            loadCartOffcanvas();
+        }
+    });
+}
+
+function updateOffcanvasQty(productId, newQty) {
+    if (newQty < 1) return; // Minimum is 1
+    
+    const formData = new FormData();
+    formData.append('product_id', productId);
+    formData.append('quantity', newQty);
+    
+    fetch('/api/cart/update', {
+        method: 'POST',
+        body: formData,
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            updateCartCount(data.cart_count);
+            loadCartOffcanvas();
+        } else {
+            alert(data.message || 'ไม่สามารถอัปเดตจำนวนได้');
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Intercept all cart add forms globally
+    document.querySelectorAll('form[action="/cart/add"]').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Add a loading state to button
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalHtml = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> กำลังเพิ่ม...';
+            submitBtn.disabled = true;
+
+            const formData = new FormData(this);
+            fetch('/cart/add', {
+                method: 'POST',
+                body: formData,
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            })
+            .then(res => res.json())
+            .then(data => {
+                submitBtn.innerHTML = originalHtml;
+                submitBtn.disabled = false;
+                
+                if (data.success) {
+                    updateCartCount(data.cart_count);
+                    openCartOffcanvas();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => {
+                submitBtn.innerHTML = originalHtml;
+                submitBtn.disabled = false;
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+            });
+        });
+    });
+});
+
+// Auto-dismiss floating alerts after 5 seconds
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        document.querySelectorAll('.floating-alert').forEach(alertNode => {
+            if (alertNode && document.body.contains(alertNode)) {
+                const bsAlert = new bootstrap.Alert(alertNode);
+                bsAlert.close();
+            }
+        });
+    }, 5000);
+});
+</script>
+
+<!-- Scroll to Top Button -->
+<button id="scrollTopBtn" class="btn btn-primary shadow-lg rounded-circle" style="position: fixed; bottom: 85px; right: 20px; width: 45px; height: 45px; z-index: 1030; display: none; opacity: 0; transition: opacity 0.3s, transform 0.2s; align-items: center; justify-content: center;" title="เลื่อนขึ้นบนสุด">
+    <i class="bi bi-arrow-up fs-5"></i>
+</button>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const scrollBtn = document.getElementById('scrollTopBtn');
+    
+    // Show/hide button based on scroll position
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 300) {
+            scrollBtn.style.display = 'flex';
+            // Slight delay to allow display:flex to apply before changing opacity
+            setTimeout(() => {
+                scrollBtn.style.opacity = '1';
+            }, 10);
+        } else {
+            scrollBtn.style.opacity = '0';
+            setTimeout(() => {
+                if (window.scrollY <= 300) scrollBtn.style.display = 'none';
+            }, 300); // Wait for transition to finish
+        }
+    });
+    
+    // Scroll to top when clicked
+    scrollBtn.addEventListener('click', () => {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
+});
+</script>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-bottom-nav">
+    <a href="/" class="bottom-nav-item {% if request.path == '/' %}active{% endif %}">
+        <i class="bi {% if request.path == '/' %}bi-shop-window{% else %}bi-shop{% endif %}"></i>
+        <span>ร้านค้า</span>
+    </a>
+    <a href="/cart" class="bottom-nav-item" onclick="event.preventDefault(); openCartOffcanvas();">
+        <i class="bi bi-bag"></i>
+        <span>ตะกร้า</span>
+        {% set cart_qty = session.get('cart', {}).values()|sum %}
+        <div class="bottom-nav-badge" id="mobile-cart-count" style="display:{% if cart_qty > 0 %}block{% else %}none{% endif %}">{{ cart_qty }}</div>
+    </a>
+    <a href="/orders" class="bottom-nav-item {% if '/orders' in request.path %}active{% endif %}">
+        <i class="bi {% if '/orders' in request.path %}bi-receipt-cutoff{% else %}bi-receipt{% endif %}"></i>
+        <span>คำสั่งซื้อ</span>
+    </a>
+    {% if current_user.is_authenticated %}
+    <a href="/admin" class="bottom-nav-item {% if '/admin' in request.path %}active{% endif %}">
+        <i class="bi {% if '/admin' in request.path %}bi-grid-fill{% else %}bi-grid{% endif %}"></i>
+        <span>แอดมิน</span>
+    </a>
+    {% else %}
+    <a href="/auth/login" class="bottom-nav-item {% if '/auth/login' in request.path %}active{% endif %}">
+        <i class="bi {% if '/auth/login' in request.path %}bi-person-fill{% else %}bi-person{% endif %}"></i>
+        <span>เข้าสู่ระบบ</span>
+    </a>
+    {% endif %}
+</nav>
+
+<!-- Divisible by 3 Alert Modal -->
+<div class="modal fade" id="divisibleBy3Modal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: var(--bg-card); border-color: var(--border); box-shadow: 0 10px 40px rgba(0,0,0,0.2);">
+      <div class="modal-header border-bottom-0">
+        <h5 class="modal-title fw-600 text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>เงื่อนไขการสั่งซื้อ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: var(--invert-close-btn);"></button>
+      </div>
+      <div class="modal-body text-center pb-4">
+        <div class="mb-3">
+            <i class="bi bi-box-seam text-primary" style="font-size: 3rem;"></i>
+        </div>
+        <h6 class="fw-500 mb-3" style="font-size: 1.1rem; color: var(--text);">สามารถคละรสชาติได้ตามต้องการ</h6>
+        <p class="text-muted mb-0">แต่ยอดรวมจำนวนขวดในตะกร้าจะต้อง <strong>หาร 3 ลงตัว</strong><br>(เช่น 3, 6, 9 ขวด) เนื่องจากโปรโมชั่น 3 ขวด 100 บาท</p>
+        <div class="mt-3 p-3 rounded" style="background: var(--warning-light); color: var(--warning);">
+            ตะกร้าของคุณมี <strong id="currentCartQtyModal">0</strong> ขวด<br>
+            <small>กรุณาเพิ่มอีก <strong id="neededCartQtyModal">0</strong> ขวด เพื่อให้ครบเซ็ต</small>
+        </div>
+      </div>
+      <div class="modal-footer border-top-0 justify-content-center">
+        <button type="button" class="btn btn-primary px-4 rounded-pill" data-bs-dismiss="modal">เลือกสินค้าเพิ่ม</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showDivisibleBy3Modal(currentQty) {
+    // Hide the offcanvas first so the modal isn't trapped behind its backdrop
+    const offcanvasEl = document.getElementById('cartOffcanvas');
+    if (offcanvasEl) {
+        const offcanvas = bootstrap.Offcanvas.getInstance(offcanvasEl);
+        if (offcanvas) offcanvas.hide();
+    }
+    
+    document.getElementById('currentCartQtyModal').innerText = currentQty;
+    const needed = 3 - (currentQty % 3);
+    document.getElementById('neededCartQtyModal').innerText = needed;
+    
+    // Slight delay to allow offcanvas backdrop to fade out
+    setTimeout(() => {
+        const modal = new bootstrap.Modal(document.getElementById('divisibleBy3Modal'));
+        modal.show();
+    }, 150);
+}
+
+// PWA Service Worker Registration
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(registration => {
+      console.log('SW registered: ', registration);
+    }).catch(registrationError => {
+      console.log('SW registration failed: ', registrationError);
+    });
+  });
+}
+</script>
+
+<!-- Moove AI Chatbot -->
+<!-- Moove AI Chatbot (Glassmorphism UI) -->
+<div id="mooveChatWidget" style="z-index: 1060; position: fixed; bottom: 30px; left: 30px; display: flex; flex-direction: column; align-items: flex-start;">
+
+    <!-- Chat Window -->
+    <div id="mooveChatWindow" class="moove-chat-glass shadow-lg mb-3" style="width: 380px; max-width: calc(100vw - 40px); height: 550px; max-height: calc(100vh - 120px); display: none; flex-direction: column; opacity: 0; transform: scale(0.9) translateY(20px); transform-origin: bottom left; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        
+        <!-- Header -->
+        <div class="px-3 py-3 d-flex justify-content-between align-items-center border-bottom" style="background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(10px); border-color: rgba(255,255,255,0.1) !important; border-top-left-radius: 20px; border-top-right-radius: 20px;">
+            <div class="d-flex align-items-center gap-3">
+                <div class="position-relative">
+                    <div class="rounded-circle bg-gradient-primary d-flex align-items-center justify-content-center shadow" style="width: 38px; height: 38px; color: white;">
+                        <i class="bi bi-robot fs-5"></i>
+                    </div>
+                    <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-light rounded-circle" style="width: 10px; height: 10px;"></span>
+                </div>
+                <div>
+                    <h6 class="mb-0 fw-bold text-white" style="font-size: 1rem; letter-spacing: 0.5px;">Moove AI</h6>
+                    <small style="font-size: 0.75rem; color: rgba(255,255,255,0.7);">พร้อมให้บริการ 24 ชม.</small>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button id="expandChatBtn" class="btn btn-sm btn-glass-icon" title="ขยายแชท">
+                    <i class="bi bi-arrows-angle-expand" id="expandIcon"></i>
+                </button>
+                <button id="closeChatBtn" class="btn btn-sm btn-glass-icon" title="ปิด">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Messages Area -->
+        <div id="mooveChatMessages" class="p-3 overflow-y-auto flex-grow-1 custom-scrollbar" style="background: rgba(10, 10, 10, 0.4); display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth;">
+            <div class="d-flex gap-2 mb-1 animate-fade-in">
+                <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center flex-shrink-0 mt-1 shadow-sm" style="width: 32px; height: 32px;">
+                    <i class="bi bi-robot" style="font-size: 0.9rem;"></i>
+                </div>
+                <div class="chat-bubble-bot">
+                    สวัสดีครับ! 🌟 สนใจสั่งเครื่องดื่มโปรตีนรสไหน หรือมีคำถามอะไร พิมพ์บอกผมได้เลยครับ! 
+                    <br><br><span class="badge bg-primary text-white mt-1">โปรโมชั่น: 3 ขวด 100 บาท 🔥</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Presets Area -->
+        <div class="px-2 py-3 border-top" style="background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(10px); border-color: rgba(255,255,255,0.05) !important; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch;">
+            <div class="d-flex gap-2 px-1">
+                <button type="button" class="btn-preset" onclick="sendChatMessage(null, 'เมนูทั้งหมด')"><i class="bi bi-grid-fill me-1"></i> เมนูทั้งหมด</button>
+                <button type="button" class="btn-preset" onclick="sendChatMessage(null, 'แนะนำรสชาติ')"><i class="bi bi-star-fill me-1 text-warning"></i> แนะนำรสชาติ</button>
+                <button type="button" class="btn-preset" onclick="sendChatMessage(null, 'ชำระเงิน')"><i class="bi bi-credit-card-fill me-1"></i> ชำระเงิน</button>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-3" style="background: rgba(10, 10, 10, 0.8); border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;">
+            <form id="mooveChatForm" class="d-flex gap-2 m-0 align-items-center bg-dark rounded-pill p-1 shadow-inner border" style="border-color: rgba(255,255,255,0.1) !important;">
+                <input type="text" id="mooveChatInput" class="form-control bg-transparent border-0 text-white px-3 shadow-none" placeholder="พิมพ์ข้อความที่นี่..." autocomplete="off" style="font-size: 16px;">
+                <button type="submit" class="btn rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-primary text-white shadow" style="width: 38px; height: 38px; transition: transform 0.2s;">
+                    <i class="bi bi-send-fill" style="font-size: 0.9rem; margin-left: -2px;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Floating Button -->
+    <button id="mooveChatToggleBtn" class="btn shadow-lg d-flex align-items-center justify-content-center gap-2 px-4" style="background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(12px); color: white; border: 1px solid rgba(255,255,255,0.15); border-radius: 30px; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1060; height: 56px; box-shadow: 0 10px 30px rgba(0,0,0,0.3) !important;">
+        <i class="bi bi-chat-left-text-fill fs-5" id="mooveChatIcon"></i>
+        <span class="fw-bold" style="font-size: 1rem; letter-spacing: 0.5px;">แชทกับเรา</span>
+    </button>
+</div>
+
+<!-- Overlay for expanded mode -->
+<div id="mooveChatOverlay" class="position-fixed top-0 start-0 w-100 h-100" style="background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); z-index: 1055; display: none; opacity: 0; transition: opacity 0.3s;"></div>
+
+<style>
+/* Glassmorphism classes */
+.moove-chat-glass { background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.4); }
+.btn-glass-icon { color: white; background: rgba(255,255,255,0.05); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; border: 1px solid rgba(255,255,255,0.05); }
+.btn-glass-icon:hover { background: rgba(255,255,255,0.15); transform: scale(1.05); }
+.btn-preset { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; transition: all 0.2s; white-space: nowrap; }
+.btn-preset:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.2); transform: translateY(-1px); }
+.chat-bubble-bot { align-self: flex-start; background: linear-gradient(135deg, rgba(40,40,40,0.9), rgba(20,20,20,0.9)); color: white; padding: 12px 16px; border-radius: 16px; border-top-left-radius: 4px; max-width: 85%; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.05); line-height: 1.5; }
+.moove-chat-msg-user { align-self: flex-end; background: var(--primary); background: linear-gradient(135deg, #0d6efd, #0a58ca); color: white; padding: 12px 16px; border-radius: 16px; border-bottom-right-radius: 4px; max-width: 85%; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(13,110,253,0.3); line-height: 1.5; }
+
+.chat-loading-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background-color: rgba(255,255,255,0.7); margin: 0 3px; animation: chatBounce 1.4s infinite ease-in-out both; }
+.chat-loading-dot:nth-child(1) { animation-delay: -0.32s; }
+.chat-loading-dot:nth-child(2) { animation-delay: -0.16s; }
+@keyframes chatBounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-in { animation: fadeIn 0.3s ease forwards; }
+
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+/* Expanded layout adjustments */
+.chat-expanded-desktop { position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; width: 85vw !important; max-width: 900px !important; height: 85vh !important; max-height: 800px !important; z-index: 1060 !important; border-radius: 20px !important; }
+.chat-expanded-mobile { position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important; right: 0 !important; width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; transform: none !important; z-index: 1060 !important; }
+
+/* Prevent overlapping with mobile bottom nav */
+@media (max-width: 768px) {
+    #mooveChatWidget { bottom: 90px !important; }
+    #mooveChatToggleBtn { border-radius: 50% !important; width: 56px !important; padding: 0 !important; }
+    #mooveChatToggleBtn span { display: none !important; }
+    #mooveChatIcon { margin: 0 !important; font-size: 1.5rem !important; }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('mooveChatToggleBtn');
+    const closeBtn = document.getElementById('closeChatBtn');
+    const expandBtn = document.getElementById('expandChatBtn');
+    const expandIcon = document.getElementById('expandIcon');
+    const chatWin = document.getElementById('mooveChatWindow');
+    const chatIcon = document.getElementById('mooveChatIcon');
+    const chatForm = document.getElementById('mooveChatForm');
+    const chatInput = document.getElementById('mooveChatInput');
+    const chatContainer = document.getElementById('mooveChatMessages');
+    const chatOverlay = document.getElementById('mooveChatOverlay');
+    
+    let isChatOpen = false;
+    let isExpanded = false;
+    
+    let hasLoadedHistory = false;
+    
+    function toggleChatState() {
+        isChatOpen = !isChatOpen;
+        if (isChatOpen) {
+            chatWin.style.display = 'flex';
+            void chatWin.offsetWidth;
+            chatWin.style.opacity = '1';
+            if(!isExpanded) chatWin.style.transform = 'scale(1) translateY(0)';
+            
+            if (!hasLoadedHistory) {
+                hasLoadedHistory = true;
+                fetch('/api/chatbot/history')
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.history && data.history.length > 0) {
+                            // Keep the first welcome message, or clear it if you want.
+                            // We'll just clear the hardcoded welcome message and render history.
+                            chatContainer.innerHTML = ''; 
+                            data.history.forEach(msg => {
+                                if (msg.role === 'user') addMsg(msg.content, true);
+                                else if (msg.role === 'assistant' && msg.content) addMsg(msg.content, false);
+                            });
+                        }
+                    })
+                    .catch(e => console.error(e));
+            }
+
+            // Hide floating button entirely when chat is open
+            toggleBtn.style.opacity = '0';
+            toggleBtn.style.pointerEvents = 'none';
+            setTimeout(() => { if(isChatOpen) toggleBtn.style.display = 'none'; }, 300);
+            
+            chatInput.focus();
+        } else {
+            chatWin.style.opacity = '0';
+            if(!isExpanded) chatWin.style.transform = 'scale(0.9) translateY(20px)';
+            if(isExpanded) toggleExpand(); // auto collapse when closing
+            
+            // Show floating button again
+            toggleBtn.style.display = 'flex';
+            void toggleBtn.offsetWidth;
+            toggleBtn.style.opacity = '1';
+            toggleBtn.style.pointerEvents = 'auto';
+            
+            setTimeout(() => {
+                if(!isChatOpen) chatWin.style.display = 'none';
+            }, 400);
+        }
+    }
+    
+    function toggleExpand() {
+        isExpanded = !isExpanded;
+        if (isExpanded) {
+            chatOverlay.style.display = 'block';
+            void chatOverlay.offsetWidth;
+            chatOverlay.style.opacity = '1';
+            
+            if (window.innerWidth <= 768) {
+                chatWin.classList.add('chat-expanded-mobile');
+            } else {
+                chatWin.classList.add('chat-expanded-desktop');
+            }
+            expandIcon.classList.replace('bi-arrows-angle-expand', 'bi-arrows-angle-contract');
+        } else {
+            chatOverlay.style.opacity = '0';
+            setTimeout(() => { if(!isExpanded) chatOverlay.style.display = 'none'; }, 300);
+            
+            chatWin.classList.remove('chat-expanded-mobile', 'chat-expanded-desktop');
+            chatWin.style.transform = 'scale(1) translateY(0)'; // reset transform
+            expandIcon.classList.replace('bi-arrows-angle-contract', 'bi-arrows-angle-expand');
+        }
+    }
+    
+    if(toggleBtn) toggleBtn.addEventListener('click', toggleChatState);
+    if(closeBtn) closeBtn.addEventListener('click', toggleChatState);
+    if(expandBtn) expandBtn.addEventListener('click', toggleExpand);
+    
+    function addMsg(text, isUser, isHtml=false) {
+        const div = document.createElement('div');
+        if (isUser) {
+            div.className = 'moove-chat-msg-user mb-1';
+            div.innerText = text;
+            chatContainer.appendChild(div);
+        } else {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'd-flex gap-2 mb-1';
+            const contentHtml = isHtml ? text : text.replace(/\n/g, '<br>');
+            wrapper.innerHTML = `
+                <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center flex-shrink-0 mt-1" style="width: 28px; height: 28px;">
+                    <i class="bi bi-robot" style="font-size: 0.8rem;"></i>
+                </div>
+                <div class="${isHtml ? 'w-100' : 'chat-bubble-bot'}">${contentHtml}</div>
+            `;
+            chatContainer.appendChild(wrapper);
+        }
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    
+    window.sendChatMessage = async (e, textOverride) => {
+        if (e) e.preventDefault();
+        const text = textOverride || chatInput.value.trim();
+        if (!text) return;
+        
+        addMsg(text, true);
+        chatInput.value = '';
+        chatInput.disabled = true;
+        
+        if (text === 'เมนูทั้งหมด') {
+            try {
+                const res = await fetch('/api/chatbot/catalog');
+                const data = await res.json();
+                addMsg(data.html, false, true);
+            } catch (err) {
+                addMsg('ขออภัย ไม่สามารถโหลดเมนูได้ในขณะนี้', false);
+            }
+            chatInput.disabled = false;
+            chatInput.focus();
+            return;
+        }
+        
+        const loadId = 'chat-loading-' + Date.now();
+        const loadingHtml = `
+            <div id="${loadId}" class="d-flex gap-2 mb-1">
+                <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center flex-shrink-0 mt-1" style="width: 28px; height: 28px;">
+                    <i class="bi bi-robot" style="font-size: 0.8rem;"></i>
+                </div>
+                <div class="chat-bubble-bot d-flex align-items-center justify-content-center" style="height: 40px; width: 60px;">
+                    <div class="chat-loading-dot"></div><div class="chat-loading-dot"></div><div class="chat-loading-dot"></div>
+                </div>
+            </div>
+        `;
+        chatContainer.insertAdjacentHTML('beforeend', loadingHtml);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        
+        try {
+            const res = await fetch('/api/chatbot/message', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            
+            const loadEl = document.getElementById(loadId);
+            if (loadEl) loadEl.remove();
+            
+            if (data.reply) {
+                addMsg(data.reply, false);
+            }
+            
+            if (data.actions) {
+                if (data.actions.cart_updated) {
+                    if (typeof loadCartOffcanvas === 'function') loadCartOffcanvas();
+                    const countEl = document.getElementById('cart-count');
+                    if (countEl) {
+                        countEl.innerText = parseInt(countEl.innerText || 0) + 1;
+                        countEl.style.display = 'flex';
+                    }
+                }
+                if (data.actions.redirect) {
+                    setTimeout(() => window.location.href = data.actions.redirect, 1500);
+                }
+            }
+        } catch (err) {
+            const loadEl = document.getElementById(loadId);
+            if (loadEl) loadEl.remove();
+            addMsg('ขออภัย ระบบเครือข่ายมีปัญหา กรุณาลองใหม่อีกครั้ง', false);
+        }
+        
+        chatInput.disabled = false;
+        chatInput.focus();
+    };
+
+    if(chatForm) {
+        chatForm.addEventListener('submit', window.sendChatMessage);
+    }
+});
+</script>
+</body>
+<style>
+/* Prevent double-tap to zoom */
+body {
+    touch-action: pan-x pan-y;
+}
+</style>
+<script>
+// Prevent pinch-to-zoom on iOS
+document.addEventListener('gesturestart', function (e) {
+    e.preventDefault();
+});
+document.addEventListener('touchmove', function (e) {
+    if (e.scale !== 1) { e.preventDefault(); }
+}, { passive: false });
+</script>
+</html>

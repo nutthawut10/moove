@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}ตั้งค่าระบบ — Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4 fade-in-up" style="max-width: 800px">
+    <!-- Breadcrumbs -->
+    <div class="moove-breadcrumb">
+        <a href="/admin">หน้าหลักแอดมิน</a>
+        <span class="separator">/</span>
+        <span class="current">ตั้งค่าระบบ</span>
+    </div>
+
+    <div class="page-header">
+        <h1><i class="bi bi-gear me-2" style="color:var(--primary)"></i>ตั้งค่าระบบ</h1>
+    </div>
+
+    <form method="POST" action="/admin/settings">
+        <div class="moove-card mb-4 fade-in-up">
+            <div class="card-body p-4">
+                <h5 class="fw-600 mb-4"><i class="bi bi-wallet2 me-2"></i>การชำระเงิน</h5>
+                <div class="mb-3">
+                    <label class="form-label text-muted">หมายเลข PromptPay</label>
+                    <input type="text" name="promptpay_id" class="form-control" value="{{ settings.get('promptpay_id', '') }}">
+                    <div class="form-text" style="color:var(--text-light)">เบอร์โทรศัพท์ 10 หลัก หรือ เลขประจำตัวประชาชน 13 หลัก</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="moove-card mb-4 fade-in-up" style="animation-delay: 0.1s">
+            <div class="card-body p-4">
+                <h5 class="fw-600 mb-4"><i class="bi bi-chat-dots me-2"></i>การแจ้งเตือน (LINE Notify)</h5>
+                <div class="mb-3">
+                    <label class="form-label text-muted">LINE Notify Token (แอดมิน)</label>
+                    <input type="text" name="line_notify_token" class="form-control" value="{{ settings.get('line_notify_token', '') }}">
+                    <div class="form-text" style="color:var(--text-light)">Token สำหรับแจ้งเตือนในไลน์กลุ่มแอดมินเวลามีออเดอร์ใหม่</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="moove-card mb-4 fade-in-up" style="animation-delay: 0.2s">
+            <div class="card-body p-4">
+                <h5 class="fw-600 mb-4"><i class="bi bi-envelope me-2"></i>การแจ้งเตือนทางอีเมล (Gmail)</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted">อีเมลผู้ส่ง (Gmail)</label>
+                        <input type="email" name="smtp_email" class="form-control" value="{{ settings.get('smtp_email', '') }}" placeholder="example@gmail.com">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted">App Password</label>
+                        <input type="password" name="smtp_password" class="form-control" value="{{ settings.get('smtp_password', '') }}" placeholder="xxxx xxxx xxxx xxxx">
+                        <div class="form-text" style="color:var(--text-light)">รหัสผ่านสำหรับแอป (16 หลัก) <a href="https://myaccount.google.com/apppasswords" target="_blank" class="text-primary">สร้างได้ที่นี่</a></div>
+                    </div>
+                    <div class="col-12 mt-3">
+                        <label class="form-label text-muted">อีเมลแอดมิน (ผู้รับแจ้งเตือน)</label>
+                        <input type="text" name="admin_email" class="form-control" value="{{ settings.get('admin_email', '') }}" placeholder="admin1@example.com, admin2@example.com">
+                        <div class="form-text" style="color:var(--text-light)">สามารถใส่ได้หลายอีเมล โดยคั่นด้วยเครื่องหมายลูกน้ำ (,) ถ้าเว้นว่างไว้ ระบบจะส่งเข้า "อีเมลผู้ส่ง" แทน</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-end mb-5">
+            <button type="submit" class="btn btn-moove px-4 py-2">
+                <i class="bi bi-save me-1"></i> บันทึกการตั้งค่า
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

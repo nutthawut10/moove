@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}จัดการสต็อก — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <a href="/admin" class="text-muted" style="font-size:.85rem"><i class="bi bi-arrow-left me-1"></i>แดชบอร์ด</a>
+            <h1 class="mt-2 mb-0"><i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>จัดการสต็อกสินค้า</h1>
+        </div>
+        <div>
+            <button class="btn btn-outline-warning me-2" data-bs-toggle="modal" data-bs-target="#bulkModal">
+                <i class="bi bi-list-check me-1"></i> อัปเดตสต็อกทั้งหมด
+            </button>
+            <button class="btn btn-moove" data-bs-toggle="modal" data-bs-target="#createModal">
+                <i class="bi bi-plus-lg me-1"></i> เพิ่มสินค้าใหม่
+            </button>
+        </div>
+    </div>
+
+    <div class="moove-card">
+        <div class="table-responsive">
+            <table class="moove-table">
+                <thead>
+                    <tr>
+                        <th>สินค้า</th>
+                        <th>ราคา</th>
+                        <th>สต็อก</th>
+                        <th>สถานะ</th>
+                        <th>เพิ่มสต็อก</th>
+                        <th>แก้ไข</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr class="{{ 'low-stock-row' if p.stock_quantity < 5 }} fade-in-up">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if p.image_url %}
+                                <img src="{{ p.image_url }}" alt="{{ p.flavor_name }}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;background:{{ p.color_hex or '#ccc' }}">
+                                {% else %}
+                                <div style="width:36px;height:36px;border-radius:8px;background:{{ p.color_hex or '#ccc' }}"></div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-600">{{ p.flavor_name }}</div>
+                                    <div class="text-muted" style="font-size:.75rem">{{ p.flavor_name_th or '' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="fw-700 text-light">฿100 <span class="text-muted fw-normal" style="font-size:.7rem">/ 3 ขวด</span></td>
+                        <td>
+                            <span class="fw-700" style="font-size:1.1rem">{{ p.stock_quantity }}</span>
+                        </td>
+                        <td>
+                            {% if p.stock_quantity <= 0 %}
+                                <span class="stock-badge stock-out">หมด</span>
+                            {% elif p.stock_quantity < 5 %}
+                                <span class="stock-badge stock-low">⚠️ ต่ำ</span>
+                            {% else %}
+                                <span class="stock-badge stock-in">ปกติ</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="/admin/inventory/{{ p.id }}/update" class="d-flex gap-1">
+                                <input type="hidden" name="action" value="add">
+                                <input type="number" name="quantity" value="10" min="1" class="form-control form-control-sm" style="width:70px">
+                                <button type="submit" class="btn btn-moove btn-moove-sm">
+                                    <i class="bi bi-plus"></i>
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <button class="btn btn-moove-outline btn-moove-sm" data-bs-toggle="modal"
+                                    data-bs-target="#editModal{{ p.id }}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit Modals (outside table to avoid overflow clipping) -->
+    {% for p in products %}
+    <div class="modal fade" id="editModal{{ p.id }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius:var(--radius-md)">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-600">แก้ไข {{ p.flavor_name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="/admin/inventory/{{ p.id }}/edit" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อ (EN) <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="flavor_name" value="{{ p.flavor_name }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อ (TH)</label>
+                            <input type="text" class="form-control" name="flavor_name_th" value="{{ p.flavor_name_th or '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">ราคา (ต่อขวด)</label>
+                            <input type="number" class="form-control" name="price" value="{{ p.price }}" step="0.01">
+                            <small class="text-muted">ใส่ 33.33 เพื่อให้ 3 ขวดเท่ากับ 100 บาท</small>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-8">
+                                <label class="form-label">อัปโหลดรูปภาพ</label>
+                                <input type="file" class="form-control" name="image_file" accept="image/*">
+                                {% if p.image_url %}
+                                <div class="mt-2 text-center">
+                                    <img src="{{ p.image_url }}" style="height:40px;border-radius:4px;object-fit:cover;">
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Color Hex</label>
+                                <input type="color" class="form-control form-control-color w-100" name="color_hex" value="{{ p.color_hex or '#cccccc' }}">
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="is_active" value="1"
+                                   {{ 'checked' if p.is_active }} id="active{{ p.id }}">
+                            <label class="form-check-label" for="active{{ p.id }}">เปิดขาย</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-danger" onclick="if(confirm('ต้องการลบสินค้านี้ใช่หรือไม่?')){ document.getElementById('deleteForm{{ p.id }}').submit(); }">
+                            <i class="bi bi-trash"></i> ลบ
+                        </button>
+                        <div>
+                            <button type="button" class="btn btn-moove-outline" data-bs-dismiss="modal">ยกเลิก</button>
+                            <button type="submit" class="btn btn-moove">บันทึก</button>
+                        </div>
+                    </div>
+                </form>
+                <form id="deleteForm{{ p.id }}" method="POST" action="/admin/inventory/{{ p.id }}/delete" style="display: none;"></form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Create Modal -->
+    <div class="modal fade" id="createModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius:var(--radius-md)">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-600">เพิ่มสินค้าใหม่</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="/admin/inventory/create" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อ (EN) <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="flavor_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อ (TH)</label>
+                            <input type="text" class="form-control" name="flavor_name_th">
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label">ราคา (ต่อขวด)</label>
+                                <input type="number" class="form-control" name="price" value="33.33" step="0.01">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">สต็อกตั้งต้น</label>
+                                <input type="number" class="form-control" name="stock_quantity" value="0" min="0">
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-8">
+                                <label class="form-label">อัปโหลดรูปภาพ</label>
+                                <input type="file" class="form-control" name="image_file" accept="image/*">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Color Hex</label>
+                                <input type="color" class="form-control form-control-color w-100" name="color_hex" value="#cccccc">
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="is_active" value="1" checked id="activeNew">
+                            <label class="form-check-label" for="activeNew">เปิดขายทันที</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-moove-outline" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-moove">เพิ่มสินค้า</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Bulk Update Modal -->
+<div class="modal fade" id="bulkModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border)">
+            <form method="POST" action="/admin/inventory/bulk-update">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-600"><i class="bi bi-list-check me-2" style="color:var(--primary)"></i>เพิ่มสต็อกทั้งหมด</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter:invert(1)"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div class="table-responsive">
+                        <table class="table text-light border-dark">
+                            <thead>
+                                <tr>
+                                    <th>สินค้า</th>
+                                    <th>สต็อกปัจจุบัน</th>
+                                    <th>+ เพิ่มสต็อกใหม่</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in products %}
+                                <tr>
+                                    <td class="align-middle">{{ p.flavor_name }}</td>
+                                    <td class="align-middle">{{ p.stock_quantity }}</td>
+                                    <td>
+                                        <input type="number" name="add_stock_{{ p.id }}" class="form-control form-control-sm text-center" value="0" min="0">
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-moove">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}โปรไฟล์ของฉัน — Moove{% endblock %}
+
+{% block content %}
+<div class="container py-5 fade-in-up">
+    <div class="row">
+        <!-- Sidebar Menu (Desktop) -->
+        <div class="col-lg-3 mb-4">
+            <div class="moove-card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-body p-4 text-center">
+                    <div class="avatar-placeholder mx-auto mb-3" style="width: 80px; height: 80px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; font-weight: bold;">
+                        {{ user.username[0]|upper }}
+                    </div>
+                    <h5 class="fw-bold mb-1">{{ user.username }}</h5>
+                    <p class="text-muted small mb-0">{{ 'ผู้ดูแลระบบ' if user.role in ['admin', 'owner'] else 'สมาชิก' }}</p>
+                    <hr>
+                    <div class="nav flex-column nav-pills text-start" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+                        <button class="nav-link active py-2 px-3 mb-2" id="v-pills-profile-tab" data-bs-toggle="pill" data-bs-target="#v-pills-profile" type="button" role="tab">
+                            <i class="bi bi-person me-2"></i> ข้อมูลส่วนตัว
+                        </button>
+                        <button class="nav-link py-2 px-3 mb-2" id="v-pills-addresses-tab" data-bs-toggle="pill" data-bs-target="#v-pills-addresses" type="button" role="tab">
+                            <i class="bi bi-geo-alt me-2"></i> ที่อยู่จัดส่ง
+                        </button>
+                        <button class="nav-link py-2 px-3 mb-2" id="v-pills-security-tab" data-bs-toggle="pill" data-bs-target="#v-pills-security" type="button" role="tab">
+                            <i class="bi bi-shield-lock me-2"></i> ความปลอดภัย
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <div class="tab-content" id="v-pills-tabContent">
+                
+                <!-- Profile Tab -->
+                <div class="tab-pane fade show active" id="v-pills-profile" role="tabpanel">
+                    <!-- Status Alerts -->
+                    {% if not user.is_verified %}
+                    <div class="alert alert-warning d-flex align-items-center justify-content-between mb-4 shadow-sm" role="alert">
+                        <div>
+                            <i class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2"></i>
+                            <strong>อีเมลยังไม่ได้รับการยืนยัน!</strong> เพื่อความปลอดภัย กรุณายืนยันที่อยู่อีเมลของคุณ
+                        </div>
+                        <form method="POST" class="m-0">
+                            <input type="hidden" name="action" value="resend_email">
+                            <button type="submit" class="btn btn-sm btn-warning fw-bold">ส่งลิงก์ยืนยันอีกครั้ง</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                    
+                    {% if user.phone and not user.is_phone_verified %}
+                    <div class="alert alert-info d-flex align-items-center justify-content-between mb-4 shadow-sm" role="alert" id="phoneAlertBox">
+                        <div>
+                            <i class="bi bi-phone-vibrate-fill flex-shrink-0 me-2"></i>
+                            <strong>เบอร์โทรศัพท์ยังไม่ได้รับการยืนยัน!</strong> ยืนยันเบอร์โทรเพื่อให้การสั่งซื้อง่ายขึ้น
+                        </div>
+                        <button type="button" class="btn btn-sm btn-info fw-bold text-white" id="btnShowOtpModal" data-phone="{{ user.phone }}">ยืนยันด้วย OTP</button>
+                    </div>
+                    {% endif %}
+
+                    <div class="moove-card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0 px-4">
+                            <h4 class="fw-bold mb-0">ข้อมูลส่วนตัว</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST">
+                                <input type="hidden" name="action" value="update_info">
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small mb-1">อีเมล</label>
+                                        <div class="d-flex align-items-center">
+                                            <input type="email" class="form-control bg-light" value="{{ user.email }}" readonly disabled>
+                                            {% if user.is_verified %}
+                                                <i class="bi bi-check-circle-fill text-success ms-2 fs-5" title="ยืนยันแล้ว"></i>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mt-3 mt-md-0">
+                                        <label class="form-label text-muted small mb-1">เบอร์โทรศัพท์</label>
+                                        <div class="d-flex align-items-center">
+                                            <input type="text" class="form-control bg-light" value="{{ user.phone }}" readonly disabled>
+                                            {% if user.is_phone_verified %}
+                                                <i class="bi bi-check-circle-fill text-success ms-2 fs-5" title="ยืนยันแล้ว"></i>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="full_name" class="form-label fw-500">ชื่อ-นามสกุล</label>
+                                    <input type="text" class="form-control" id="full_name" name="full_name" value="{{ user.full_name or '' }}">
+                                </div>
+                                
+                                <div class="text-end mt-4">
+                                    <button type="submit" class="btn btn-moove px-4">บันทึกข้อมูล</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Addresses Tab -->
+                <div class="tab-pane fade" id="v-pills-addresses" role="tabpanel">
+                    <div class="moove-card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0 px-4 d-flex justify-content-between align-items-center">
+                            <h4 class="fw-bold mb-0">ที่อยู่จัดส่ง</h4>
+                            <button class="btn btn-sm btn-outline-moove" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                                <i class="bi bi-plus-lg"></i> เพิ่มที่อยู่
+                            </button>
+                        </div>
+                        <div class="card-body p-4">
+                            {% if addresses %}
+                                <div class="row">
+                                    {% for addr in addresses %}
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card h-100 {{ 'border-moove' if addr.is_default else '' }}">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-bold mb-0">
+                                                        {% if addr.label == 'บ้าน' or addr.label == 'Home' %}
+                                                            <i class="bi bi-house-door text-muted me-1"></i>
+                                                        {% elif addr.label == 'ที่ทำงาน' or addr.label == 'Work' %}
+                                                            <i class="bi bi-building text-muted me-1"></i>
+                                                        {% elif addr.label == 'มารับเอง' or addr.label == 'Self-pickup' %}
+                                                            <i class="bi bi-shop text-muted me-1"></i>
+                                                        {% else %}
+                                                            <i class="bi bi-geo-alt text-muted me-1"></i>
+                                                        {% endif %}
+                                                        {{ addr.label }}
+                                                        {% if addr.is_default %}
+                                                            <span class="badge bg-moove ms-2">เริ่มต้น</span>
+                                                        {% endif %}
+                                                    </h6>
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-sm btn-link text-muted p-0" type="button" data-bs-toggle="dropdown">
+                                                            <i class="bi bi-three-dots-vertical"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-end">
+                                                            {% if not addr.is_default %}
+                                                            <li>
+                                                                <form method="POST" class="m-0">
+                                                                    <input type="hidden" name="action" value="set_default_address">
+                                                                    <input type="hidden" name="address_id" value="{{ addr.id }}">
+                                                                    <button type="submit" class="dropdown-item"><i class="bi bi-star me-2"></i>ตั้งเป็นค่าเริ่มต้น</button>
+                                                                </form>
+                                                            </li>
+                                                            {% endif %}
+                                                            <li>
+                                                                <form method="POST" class="m-0" onsubmit="return confirm('คุณแน่ใจหรือไม่ว่าต้องการลบที่อยู่นี้?');">
+                                                                    <input type="hidden" name="action" value="delete_address">
+                                                                    <input type="hidden" name="address_id" value="{{ addr.id }}">
+                                                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>ลบ</button>
+                                                                </form>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                                <p class="text-muted small mb-0" style="white-space: pre-wrap;">{{ addr.address_text }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-geo-alt display-4 mb-3 d-block opacity-50"></i>
+                                    <h5>ยังไม่มีที่อยู่จัดส่ง</h5>
+                                    <p class="small">คุณสามารถเพิ่มที่อยู่เพื่อความสะดวกรวดเร็วในการสั่งซื้อ</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Tab -->
+                <div class="tab-pane fade" id="v-pills-security" role="tabpanel">
+                    <div class="moove-card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0 px-4">
+                            <h4 class="fw-bold mb-0">เปลี่ยนรหัสผ่าน</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST">
+                                <input type="hidden" name="action" value="change_password">
+                                
+                                <div class="mb-3">
+                                    <label for="current_password" class="form-label fw-500">รหัสผ่านปัจจุบัน</label>
+                                    <input type="password" class="form-control" id="current_password" name="current_password" required>
+                                </div>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-md-6 mb-3 mb-md-0">
+                                        <label for="new_password" class="form-label fw-500">รหัสผ่านใหม่</label>
+                                        <input type="password" class="form-control" id="new_password" name="new_password" required minlength="6">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="confirm_password" class="form-label fw-500">ยืนยันรหัสผ่านใหม่</label>
+                                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="6">
+                                    </div>
+                                </div>
+                                
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-moove px-4">อัปเดตรหัสผ่าน</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- OTP Verification Modal -->
+<div class="modal fade" id="otpModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">ยืนยันเบอร์โทรศัพท์</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <p class="text-muted mb-4">ระบบได้ส่งรหัส OTP 6 หลักไปยังเบอร์<br><strong id="otpPhoneDisplay" class="fs-5 text-dark"></strong></p>
+                
+                <form method="POST" id="verifyPhoneForm">
+                    <input type="hidden" name="action" value="verify_phone">
+                    <div class="mb-4">
+                        <input type="text" class="form-control form-control-lg text-center tracking-widest fw-bold mx-auto" 
+                               id="otp" name="otp" placeholder="XXXXXX" maxlength="6" style="max-width: 200px; font-size: 1.5rem; letter-spacing: 0.5rem;" required autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-moove w-100 py-3 rounded-pill fw-bold" id="btnSubmitOtp">ยืนยันรหัส OTP</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Address Modal -->
+<div class="modal fade" id="addAddressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">เพิ่มที่อยู่จัดส่ง</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form method="POST">
+                    <input type="hidden" name="action" value="add_address">
+                    <div class="mb-3">
+                        <label class="form-label fw-500">ประเภทที่อยู่ (ป้ายกำกับ)</label>
+                        <select class="form-select" name="label" required>
+                            <option value="บ้าน">บ้าน (Home)</option>
+                            <option value="ที่ทำงาน">ที่ทำงาน (Work)</option>
+                            <option value="มารับเอง">มารับเอง (Self-pickup)</option>
+                            <option value="อื่นๆ">อื่นๆ (Other)</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-500">รายละเอียดที่อยู่</label>
+                        <textarea class="form-control" name="address_text" rows="3" placeholder="บ้านเลขที่, ถนน, ตำบล, อำเภอ, จังหวัด, รหัสไปรษณีย์" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-moove w-100 py-2 rounded-pill fw-bold">บันทึกที่อยู่</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btnShowOtpModal = document.getElementById('btnShowOtpModal');
+    if (btnShowOtpModal) {
+        btnShowOtpModal.addEventListener('click', async () => {
+            const phone = btnShowOtpModal.getAttribute('data-phone');
+            btnShowOtpModal.disabled = true;
+            btnShowOtpModal.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังส่ง...';
+            
+            try {
+                const res = await fetch('/api/otp/request', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({phone})
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    document.getElementById('otpPhoneDisplay').innerText = phone;
+                    const otpModal = new bootstrap.Modal(document.getElementById('otpModal'));
+                    otpModal.show();
+                    btnShowOtpModal.innerText = 'ส่งอีกครั้ง';
+                    btnShowOtpModal.disabled = false;
+                } else {
+                    alert('เกิดข้อผิดพลาด: ' + data.message);
+                    btnShowOtpModal.innerText = 'ยืนยันด้วย OTP';
+                    btnShowOtpModal.disabled = false;
+                }
+            } catch(e) {
+                alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+                btnShowOtpModal.innerText = 'ยืนยันด้วย OTP';
+                btnShowOtpModal.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

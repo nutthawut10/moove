@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}รายละเอียดออเดอร์ #{{ order.id }} — Admin{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:800px">
+    <div class="page-header">
+        <a href="/admin/orders" class="text-muted" style="font-size:.85rem"><i class="bi bi-arrow-left me-1"></i>กลับ</a>
+        <h1 class="mt-2">คำสั่งซื้อ #{{ order.id }}</h1>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-8">
+            <!-- Customer Info -->
+            <div class="moove-card mb-3">
+                <div class="card-body">
+                    <h6 class="fw-600 mb-3"><i class="bi bi-person me-1"></i>ข้อมูลลูกค้า</h6>
+                    <div class="row" style="font-size:.9rem">
+                        <div class="col-6 mb-2"><span class="text-muted">ชื่อ:</span><br>{{ order.full_name or order.username or order.guest_name or 'Guest' }}</div>
+                        <div class="col-6 mb-2"><span class="text-muted">เบอร์โทร:</span><br>{{ order.phone or order.guest_phone or '-' }}</div>
+                        <div class="col-12"><span class="text-muted">ที่อยู่จัดส่ง:</span><br>{{ order.shipping_address or '-' }}</div>
+                        {% if order.note %}
+                        <div class="col-12 mt-2"><span class="text-muted">หมายเหตุ:</span><br>{{ order.note }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Items -->
+            <div class="moove-card mb-3">
+                <div class="card-body">
+                    <h6 class="fw-600 mb-3"><i class="bi bi-box me-1"></i>รายการสินค้า</h6>
+                    {% for item in items %}
+                    <div class="d-flex align-items-center justify-content-between py-2"
+                         style="{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if item.image_url %}
+                            <img src="{{ item.image_url }}" alt="{{ item.flavor_name }}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;background:{{ item.color_hex or '#ccc' }}">
+                            {% else %}
+                            <div style="width:32px;height:32px;border-radius:6px;background:{{ item.color_hex or '#ccc' }}"></div>
+                            {% endif %}
+                            <span>{{ item.flavor_name }} × {{ item.quantity }}</span>
+                        </div>
+                        <span class="fw-600">฿{{ "%.0f"|format(item.unit_price * item.quantity) }}</span>
+                    </div>
+                    {% endfor %}
+                    <hr>
+                    {% if order.discount_amount and order.discount_amount > 0 %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>ส่วนลด <span class="badge bg-light text-secondary border fw-normal">{{ order.coupon_code }}</span></span>
+                        <span class="text-success">- ฿{{ "%.0f"|format(order.discount_amount) }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-700">ยอดสุทธิ</span>
+                        <span class="fw-700" style="font-size:1.2rem;color:var(--primary)">฿{{ "%.0f"|format(order.total_price) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slip -->
+            {% if order.payment_slip_url %}
+            <div class="moove-card">
+                <div class="card-body">
+                    <h6 class="fw-600 mb-2 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-image me-1"></i>สลิปการโอนเงิน</span>
+                    </h6>
+                    <img src="{{ order.payment_slip_url }}" alt="Slip" style="max-width:100%;border-radius:8px">
+                    {% if order.verify_reason %}
+                    <div class="alert {% if order.status == 'confirmed' %}alert-success{% else %}alert-warning{% endif %} mt-3 mb-0" style="font-size: 0.85rem; padding: 10px;">
+                        <i class="bi {% if order.status == 'confirmed' %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} me-1"></i>
+                        <strong>ผลการตรวจสอบ:</strong> {{ order.verify_reason }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Actions Sidebar -->
+        <div class="col-md-4">
+            <div class="moove-card" style="position:sticky;top:80px">
+                <div class="card-body">
+                    <h6 class="fw-600 mb-3">สถานะ</h6>
+                    <span class="status-badge status-{{ order.status }} mb-3" style="font-size:.9rem">
+                        {% if order.status == 'pending' %}⏳ รอชำระเงิน
+                        {% elif order.status == 'paid' %}💳 ชำระเงินแล้ว
+                        {% elif order.status == 'confirmed' %}✅ ยืนยันแล้ว
+                        {% elif order.status == 'shipped' %}🚚 จัดส่ง
+                        {% elif order.status == 'completed' %}✓ สำเร็จ
+                        {% elif order.status == 'cancelled' %}✕ ยกเลิก
+                        {% endif %}
+                    </span>
+
+                    {% if order.status == 'paid' %}
+                    <form method="POST" action="/admin/orders/{{ order.id }}/confirm" class="mt-3">
+                        <button type="submit" class="btn btn-moove w-100"
+                                onclick="return confirm('ยืนยันการชำระเงิน? สต็อกจะถูกตัดอัตโนมัติ')">
+                            <i class="bi bi-check-circle"></i> ยืนยันชำระเงิน
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <hr>
+                    <h6 class="fw-600 mb-2" style="font-size:.85rem">เปลี่ยนสถานะ</h6>
+                    <form method="POST" action="/admin/orders/{{ order.id }}/status">
+                        <select name="status" class="form-select form-select-sm mb-2">
+                            <option value="pending" {{ 'selected' if order.status=='pending' }}>รอชำระเงิน</option>
+                            <option value="paid" {{ 'selected' if order.status=='paid' }}>ชำระเงินแล้ว</option>
+                            <option value="confirmed" {{ 'selected' if order.status=='confirmed' }}>ยืนยันแล้ว</option>
+                            <option value="shipped" {{ 'selected' if order.status=='shipped' }}>กำลังจัดส่ง</option>
+                            <option value="completed" {{ 'selected' if order.status=='completed' }}>สำเร็จ</option>
+                            <option value="cancelled" {{ 'selected' if order.status=='cancelled' }}>ยกเลิก</option>
+                        </select>
+                        <button type="submit" class="btn btn-moove-outline btn-moove-sm w-100">อัปเดตสถานะ</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

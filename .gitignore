@@ -1,0 +1,35 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Database & Local State
+*.db
+*.sqlite3
+
+# User Uploads (payment slips, etc.)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Temporary / Scratch / Dev Debug Files
+scratch_*.py
+test_sms*.py
+test_docs.py
+api.json
+api_docs.json
+postman_collection.json
+otp_endpoints.txt
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

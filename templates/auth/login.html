@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}เข้าสู่ระบบ — Moove{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-split-layout">
+    <!-- Hero Side (Hidden on Mobile) -->
+    <div class="auth-hero-side fade-in">
+        <div class="hero-content text-center">
+            <span class="logo-icon mb-4 d-inline-block" style="font-size: 4rem; color: white; background: rgba(255,255,255,0.2); width: 100px; height: 100px; line-height: 100px; border-radius: 50%;"><i class="bi bi-droplet-half"></i></span>
+            <h1>เติมเต็มให้กับร่างกาย<br><span style="white-space: nowrap;">มุ่งสู่ความสำเร็จในทุกๆวัน</span></h1>
+            <p class="mt-4" style="max-width: 400px; margin: 0 auto;">เครื่องดื่มโปรตีนสูงที่ออกแบบมาเพื่อไลฟ์สไตล์ที่ต้องเคลื่อนไหวตลอดเวลา สั่งซื้อได้ง่ายๆ และรอรับที่บ้านคุณ</p>
+        </div>
+    </div>
+
+    <!-- Form Side -->
+    <div class="auth-form-side fade-in-up position-relative">
+        <a href="/" class="btn btn-sm text-muted position-absolute top-0 start-0 m-3 text-decoration-none" style="z-index: 10;">
+            <i class="bi bi-arrow-left"></i> <span class="d-none d-sm-inline">หน้าแรก</span>
+        </a>
+        <div class="auth-logo mt-2 text-center mb-4">
+            <h2 class="fw-bold mb-1" style="color: var(--primary);">Moove</h2>
+            <p class="text-muted">ยินดีต้อนรับกลับมา! กรุณาเข้าสู่ระบบ</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} mb-4">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" id="loginForm">
+            <div class="mb-4">
+                <label class="form-label fw-500" for="username">ชื่อผู้ใช้</label>
+                <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control border-start-0 ps-0 bg-transparent" id="username" name="username" placeholder="กรอกชื่อผู้ใช้" required autofocus>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label fw-500 mb-0" for="password">รหัสผ่าน</label>
+                    <a href="{{ url_for('auth.forgot_password') }}" class="text-decoration-none text-primary" style="font-size: 0.85rem; font-weight: 500;">ลืมรหัสผ่าน?</a>
+                </div>
+                <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden;">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted px-3"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control border-start-0 ps-0 bg-transparent" id="password" name="password" placeholder="กรอกรหัสผ่าน" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-moove btn-lg w-100 py-3 mt-2 shadow" style="border-radius: 12px; font-weight: 600;">
+                <i class="bi bi-box-arrow-in-right me-2"></i> เข้าสู่ระบบ
+            </button>
+        </form>
+
+        <p class="text-center mt-4 mb-0 text-muted" style="font-size:.95rem">
+            ยังไม่มีบัญชี? <a href="/auth/register" class="fw-bold text-primary text-decoration-none">สมัครสมาชิกใหม่</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

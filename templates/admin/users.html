@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}จัดการสมาชิก — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <a href="/admin" class="text-muted" style="font-size:.85rem"><i class="bi bi-arrow-left me-1"></i>แดชบอร์ด</a>
+        <h1 class="mt-2"><i class="bi bi-people-fill me-2" style="color:var(--primary)"></i>จัดการสมาชิก</h1>
+    </div>
+
+    <div class="moove-card">
+        <div class="table-responsive">
+            <table class="moove-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>ผู้ใช้งาน</th>
+                        <th>ติดต่อ</th>
+                        <th>บทบาท</th>
+                        <th>ยอดสั่งซื้อสะสม</th>
+                        <th>วันที่สมัคร</th>
+                        <th>จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="fade-in-up">
+                        <td class="fw-600">{{ u.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px;height:36px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:bold;">
+                                    {{ u.username[0]|upper }}
+                                </div>
+                                <div>
+                                    <div class="fw-600">{{ u.username }}</div>
+                                    <div class="text-muted" style="font-size:.75rem">{{ u.full_name or 'ไม่ได้ระบุชื่อ' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-size:.85rem">
+                                <div><i class="bi bi-envelope me-1 text-muted"></i>{{ u.email or '-' }}</div>
+                                <div><i class="bi bi-telephone me-1 text-muted"></i>{{ u.phone or '-' }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if u.role == 'admin' %}
+                                <span class="badge bg-primary text-white px-2 py-1">Admin</span>
+                            {% else %}
+                                <span class="badge" style="background:var(--border);color:var(--text-muted)">Customer</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-600 text-primary">฿{{ "%.0f"|format(u.total_spent) }}</div>
+                            <div class="text-muted" style="font-size:.75rem">{{ u.total_orders }} ออเดอร์</div>
+                        </td>
+                        <td style="font-size:.85rem">{{ u.created_at.strftime('%d/%m/%y') if u.created_at else '-' }}</td>
+                        <td>
+                            <button class="btn btn-moove-outline btn-moove-sm" data-bs-toggle="modal" data-bs-target="#editUserModal{{ u.id }}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit Modals (outside table to avoid overflow clipping) -->
+    {% for u in users %}
+    <div class="modal fade" id="editUserModal{{ u.id }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius:var(--radius-md)">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-600">แก้ไขข้อมูล {{ u.username }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="/admin/users/{{ u.id }}/edit">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อ-นามสกุล</label>
+                            <input type="text" class="form-control" name="full_name" value="{{ u.full_name or '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">อีเมล</label>
+                            <input type="email" class="form-control" name="email" value="{{ u.email or '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">เบอร์โทร</label>
+                            <input type="text" class="form-control" name="phone" value="{{ u.phone or '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">ระดับสิทธิ์ (Role)</label>
+                            <select class="form-select" name="role" {% if u.id == 1 %}disabled{% endif %}>
+                                <option value="customer" {{ 'selected' if u.role == 'customer' }}>Customer</option>
+                                <option value="admin" {{ 'selected' if u.role == 'admin' }}>Admin</option>
+                            </select>
+                            {% if u.id == 1 %}
+                            <input type="hidden" name="role" value="admin">
+                            <div class="form-text text-warning mt-1"><i class="bi bi-exclamation-triangle me-1"></i>ไม่สามารถเปลี่ยนสิทธิ์ของ Super Admin ได้</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-moove-outline" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-moove">บันทึก</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
